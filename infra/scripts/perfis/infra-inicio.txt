@@ -1,0 +1,7 @@
+# Ponto de partida do livro de Infra/DevOps.
+# O leitor recebe o app pronto, com o banco e a caixa de e-mail de teste subindo pelo
+# docker-compose.yml, e monta a pipeline de CI/CD ao longo do livro.
+# Uma entrada por linha: arquivo ou pasta, relativo à raiz do repositório.
+
+# Pipeline de CI/CD e automações do GitHub
+.github

@@ -1,0 +1,108 @@
+# CI (Integração Contínua): a cada push ou pull request, o GitHub roda estas
+# verificações numa máquina limpa. Se alguma falhar, o "check" fica vermelho.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Se você mandar dois pushes seguidos no mesmo branch, a execução antiga é cancelada.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Permissão mínima: o CI só lê o código.
+permissions:
+  contents: read
+
+# As actions são fixadas pelo "SHA" (a identidade exata do commit), e não só pela versão.
+# Tags como "v7" podem ser trocadas por quem controla a action; o SHA não muda.
+# O comentário ao lado diz a versão. O Dependabot atualiza os dois juntos.
+
+jobs:
+  verificar:
+    name: Lint, tipos e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # não deixa o token do GitHub salvo na máquina do CI
+
+      - name: Instalar o Node (versão do .nvmrc)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Formatação (Prettier)
+        run: npm run format:check
+
+      - name: Checagem de tipos (TypeScript)
+        run: npm run typecheck
+
+      - name: Testes (Vitest)
+        run: npm test
+
+      - name: Docker Compose válido
+        run: docker compose config --quiet
+
+      - name: Banco e e-mail sobem de verdade
+        # --wait espera os serviços ficarem prontos (o banco, até o healthcheck passar).
+        run: |
+          docker compose up -d --wait
+          docker compose ps
+          docker compose down -v
+
+      - name: Scripts de shell (ShellCheck)
+        run: shellcheck infra/scripts/*.sh
+
+  pontos-de-partida:
+    name: Pontos de partida dos livros (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Roda no Linux e no macOS: os leitores usam os dois (e o WSL, que é Linux).
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # não deixa o token do GitHub salvo na máquina do CI
+
+      - name: Instalar o Node (versão do .nvmrc)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Testes do script de pontos de partida
+        run: npm run test:snapshot
+
+      - name: O ponto de partida do livro de Infra funciona
+        run: |
+          destino="$RUNNER_TEMP/infra-inicio"
+          bash infra/scripts/snapshot.sh infra-inicio "$destino"
+          # Confere o conteúdo: sem a pipeline, mas com o app, o compose e o lint.
+          test ! -e "$destino/.github"
+          test -f "$destino/docker-compose.yml"
+          test -f "$destino/eslint.config.js"
+          test -f "$destino/apps/api/src/server.ts"
+          test ! -e "$destino/apps/api/Dockerfile"
+          cd "$destino"
+          npm ci
+          npm run lint
+          npm run format:check
+          npm run typecheck
+          npm test

@@ -1,0 +1,73 @@
+# Convenções do projeto
+
+Como o código do Chegaí é organizado no Git. Estas regras valem para quem mantém o projeto e para você, leitor, quando fizer os exercícios dos livros.
+
+## Branches
+
+- `main`: a versão estável do Chegaí. Só recebe código por pull request (PR), com todas as verificações da lista no fim desta página passando.
+- `feat/<assunto>`: uma funcionalidade nova. Ex.: `feat/carrinho`.
+- `fix/<assunto>`: correção de bug. Ex.: `fix/arredondamento-taxa`.
+- `docs/<assunto>`: só documentação.
+- `chore/<assunto>`: manutenção (dependências, configuração).
+
+Nomes de branch em minúsculas, com hífen no lugar de espaço e sem acento.
+
+## Mensagens de commit
+
+Seguimos o padrão **Conventional Commits**, com o texto em português:
+
+```
+<tipo>: <o que mudou, no imperativo e em minúsculas>
+```
+
+| Tipo       | Quando usar                             | Exemplo                                          |
+| ---------- | --------------------------------------- | ------------------------------------------------ |
+| `feat`     | funcionalidade nova                     | `feat: adiciona cálculo da taxa de entrega`      |
+| `fix`      | correção de bug                         | `fix: corrige arredondamento do total do pedido` |
+| `docs`     | documentação                            | `docs: explica como subir o banco local`         |
+| `test`     | só testes                               | `test: cobre cancelamento depois do aceite`      |
+| `refactor` | muda o código sem mudar o comportamento | `refactor: separa o módulo de pagamentos`        |
+| `chore`    | manutenção                              | `chore: atualiza o Prisma`                       |
+| `ci`       | pipeline                                | `ci: roda os testes também no macOS`             |
+
+Por que isso importa: com um padrão, dá para ler o histórico rapidinho e até gerar notas de versão automaticamente.
+
+## Tags dos livros
+
+Cada capítulo prático dos livros tem pontos de partida e de chegada marcados com **tags** do Git (as tags aparecem quando cada livro é lançado). Assim, você pode começar de qualquer capítulo e comparar o seu resultado com o esperado.
+
+| Livro        | Formato da tag                           | Exemplo             |
+| ------------ | ---------------------------------------- | ------------------- |
+| Back-end     | `back-capNN-inicio` e `back-capNN-fim`   | `back-cap06-inicio` |
+| Front-end    | `front-capNN-inicio` e `front-capNN-fim` | `front-cap10-fim`   |
+| Infra/DevOps | `infra-capNN-inicio` e `infra-capNN-fim` | `infra-cap07-fim`   |
+
+Para baixar o projeto já no ponto de partida de um capítulo, use o nome da tag no lugar de `back-cap06-inicio`:
+
+```bash
+git clone --branch back-cap06-inicio https://github.com/devtech-br/chegai.git chegai-cap06
+cd chegai-cap06
+```
+
+O `--branch` aceita o nome de uma tag e já entrega o projeto naquele ponto, numa pasta própria (`chegai-cap06`), separada de qualquer outra cópia que você tenha.
+
+O Git vai avisar que você está em **"detached HEAD"**: significa só que você está parado numa tag, e não num branch. Para fazer os exercícios e salvar os seus commits, crie um branch seu logo em seguida:
+
+```bash
+git switch -c meus-exercicios
+```
+
+## Pontos de partida gerados por script
+
+Alguns livros começam de uma versão do Chegaí com partes removidas de propósito. Exemplo: o livro de Infra começa com o app pronto e com o banco subindo pelo `docker-compose.yml`, mas sem Dockerfile do app e sem pipeline de CI/CD, porque montar isso é o assunto do livro.
+
+Essas versões são geradas pelo script `infra/scripts/snapshot.sh`, a partir dos perfis em `infra/scripts/perfis/`. Cada ponto de partida é publicado junto com o livro correspondente, com as tags de início e de fim de cada capítulo. Você baixa do mesmo jeito mostrado acima, pelo nome da tag.
+
+## Antes de abrir um pull request
+
+- [ ] `npm run lint` sem erros
+- [ ] `npm run format:check` sem avisos
+- [ ] `npm run typecheck` sem erros
+- [ ] `npm test` passando
+- [ ] `npm run test:snapshot` passando
+- [ ] Nenhum segredo, senha ou dado real no código
