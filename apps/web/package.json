@@ -1,0 +1,12 @@
+{
+  "name": "@chegai/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Site do Chegaí (cliente, loja, entregador e admin). Construído passo a passo no livro de Front-end.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "license": "MIT"
+}

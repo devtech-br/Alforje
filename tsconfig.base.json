@@ -1,0 +1,37 @@
+{
+  // Configuração do TypeScript compartilhada por todos os pacotes do projeto.
+  // Cada pacote (apps/api, apps/web, packages/shared) tem um tsconfig.json que "herda" este.
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    // Versão do JavaScript gerada e recursos da linguagem disponíveis.
+    "target": "ES2024",
+    "lib": ["ES2024"],
+
+    // Usa o sistema de módulos moderno do Node.js (import/export).
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+
+    // Checagens rigorosas: pegam mais erros antes de o código rodar.
+    "strict": true,
+    // Ao ler lista[i] ou objeto[chave], o valor pode não existir: obriga a tratar esse caso.
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+
+    // O Node.js roda TypeScript direto, apagando os tipos. Estas duas opções garantem
+    // que o código só use recursos que podem ser "apagados" assim (sem enum, por exemplo)
+    // e que imports de tipo sejam escritos de forma explícita (import type).
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+
+    // Permite importar arquivos com a extensão .ts, como o Node.js exige.
+    "allowImportingTsExtensions": true,
+    // O tsc só confere os tipos; quem executa o código é o Node.js.
+    "noEmit": true,
+
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true
+  }
+}

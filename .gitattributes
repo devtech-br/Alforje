@@ -1,0 +1,6 @@
+# Garante quebra de linha LF em todos os sistemas (Windows inclusive),
+# para scripts .sh e arquivos do projeto funcionarem igual no WSL, no Linux e no macOS.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary

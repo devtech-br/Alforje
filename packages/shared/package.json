@@ -1,0 +1,15 @@
+{
+  "name": "@chegai/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Código compartilhado entre a API e o site (tipos, validações e utilitários).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "license": "MIT"
+}
