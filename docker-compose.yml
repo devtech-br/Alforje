@@ -1,0 +1,48 @@
+# Serviços que o Chegaí usa no ambiente local.
+# Subir tudo:      docker compose up -d
+# Ver o que roda:  docker compose ps
+# Parar tudo:      docker compose down        (os dados do banco continuam no volume)
+# Apagar os dados: docker compose down -v     (cuidado: apaga o banco local)
+#
+# Por que "127.0.0.1:" antes das portas? Sem isso, o Docker abre a porta para toda a
+# rede (qualquer um no mesmo Wi-Fi conseguiria acessar o banco, e a senha de exemplo
+# é pública). Com 127.0.0.1, só o seu próprio computador acessa.
+#
+# As versões das imagens são fixas (pela tag) para que todo leitor rode o mesmo ambiente.
+
+services:
+  db:
+    # Versão fixa do PostgreSQL 18, para todo leitor ter exatamente o mesmo banco.
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-chegai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chegai}
+      POSTGRES_DB: ${POSTGRES_DB:-chegai}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      # O Postgres 18 guarda os dados em /var/lib/postgresql/<versão>/; por isso montamos a pasta acima.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # -h 127.0.0.1: testa a conexão pela rede. Na primeira subida, o Postgres liga um
+      # servidor temporário só para configurar o banco; sem o -h, o teste podia dar
+      # "pronto" antes da hora.
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-chegai} -d ${POSTGRES_DB:-chegai}',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mail:
+    # Mailpit: "caixa de entrada falsa". Todo e-mail que o Chegaí enviar no ambiente local
+    # (ex.: recuperar senha) aparece em http://localhost:8025 e nunca chega a ninguém de verdade.
+    image: axllent/mailpit:v1.35.0
+    ports:
+      - '127.0.0.1:${MAIL_UI_PORT:-8025}:8025' # página web para ler os e-mails
+      - '127.0.0.1:${SMTP_PORT:-1025}:1025' # porta SMTP, por onde o app envia os e-mails
+
+volumes:
+  db-data:

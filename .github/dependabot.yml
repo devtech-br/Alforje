@@ -1,0 +1,52 @@
+# Dependabot: robô do GitHub que abre pull requests quando sai versão nova
+# de uma dependência. Assim, correções de segurança chegam sem ninguém precisar lembrar.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Espera alguns dias antes de sugerir uma versão nova: se ela vier com problema
+    # (ou com código malicioso), costuma ser descoberto nesse meio-tempo.
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+    groups:
+      # Junta as atualizações pequenas num só pull request, para não virar bagunça.
+      dependencias:
+        update-types: [minor, patch]
+    ignore:
+      # O typescript-eslint (que o ESLint usa para ler TypeScript) ainda não aceita o
+      # TypeScript 6.1 nem o 7. Atualizar antes quebraria o lint.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # Os tipos do Node acompanham a versão do Node do projeto (a do .nvmrc).
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Espera alguns dias antes de sugerir uma versão nova: se ela vier com problema
+    # (ou com código malicioso), costuma ser descoberto nesse meio-tempo.
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    # Espera alguns dias antes de sugerir uma versão nova: se ela vier com problema
+    # (ou com código malicioso), costuma ser descoberto nesse meio-tempo.
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+    ignore:
+      # Uma versão principal nova do PostgreSQL não abre os dados da anterior sem migração.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]

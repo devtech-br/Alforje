@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Este código roda tanto no Node.js (API) quanto no navegador (site),
+    // então não usa tipos específicos de nenhum dos dois.
+    "types": []
+  },
+  "include": ["src"]
+}
