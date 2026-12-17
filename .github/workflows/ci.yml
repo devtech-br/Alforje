@@ -66,6 +66,27 @@ jobs:
       - name: Scripts de shell (ShellCheck)
         run: shellcheck infra/scripts/*.sh
 
+  autoria:
+    name: Identidade dos commits
+    # Só vale no repositório do canal: no seu fork, os commits são seus e têm o seu nome.
+    if: github.repository == 'devtech-br/chegai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Baixar o código com o histórico completo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # No pull request, confere os commits do branch, e não o merge de teste que o GitHub cria.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false # não deixa o token do GitHub salvo na máquina do CI
+
+      - name: Testes do script
+        run: bash infra/scripts/test-confere-autoria.sh
+
+      - name: Todos os commits com a identidade do canal
+        run: bash infra/scripts/confere-autoria.sh
+
   pontos-de-partida:
     name: Pontos de partida dos livros (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
