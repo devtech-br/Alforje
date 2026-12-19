@@ -39,7 +39,7 @@ services:
   mail:
     # Mailpit: "caixa de entrada falsa". Todo e-mail que o Alforje enviar no ambiente local
     # (ex.: recuperar senha) aparece em http://localhost:8025 e nunca chega a ninguém de verdade.
-    image: axllent/mailpit:v1.35.0
+    image: axllent/mailpit:v1.35.1
     ports:
       - '127.0.0.1:${MAIL_UI_PORT:-8025}:8025' # página web para ler os e-mails
       - '127.0.0.1:${SMTP_PORT:-1025}:1025' # porta SMTP, por onde o app envia os e-mails
