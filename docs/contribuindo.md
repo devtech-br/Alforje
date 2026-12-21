@@ -68,6 +68,6 @@ Essas versões são geradas pelo script `infra/scripts/snapshot.sh`, a partir do
 - [ ] `npm run lint` sem erros
 - [ ] `npm run format:check` sem avisos
 - [ ] `npm run typecheck` sem erros
-- [ ] `npm test` passando
+- [ ] `npm test` passando (com o banco no ar: `docker compose up -d`)
 - [ ] `npm run test:snapshot` passando
 - [ ] Nenhum segredo, senha ou dado real no código

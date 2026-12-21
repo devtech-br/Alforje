@@ -1,2 +1,27 @@
-// A API do Alforje começa aqui.
-export {};
+// A API do Alforje começa aqui: lê a configuração, prepara o banco e liga o servidor.
+import { createApp } from './app.ts';
+import { readEnv } from './config/env.ts';
+import { checkDatabase, createPool } from './db/pool.ts';
+import { createLogger } from './logging/logger.ts';
+
+const env = readEnv(process.env);
+const logger = createLogger(env.LOG_LEVEL);
+const pool = createPool(env.DATABASE_URL, logger);
+const app = createApp({ checkDatabase: () => checkDatabase(pool), logger });
+
+const server = app.listen(env.PORT, (erro) => {
+  if (erro) {
+    logger.fatal({ err: erro }, 'a API não conseguiu ligar');
+    process.exit(1);
+  }
+  logger.info(`API no ar em http://localhost:${env.PORT}`);
+});
+
+// SIGINT é o Ctrl+C; SIGTERM é o pedido de parada do Docker e da hospedagem.
+// A API para de aceitar requisições, termina as que já começaram e só então fecha o banco.
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    logger.info('desligando a API');
+    server.close(() => void pool.end());
+  });
+}

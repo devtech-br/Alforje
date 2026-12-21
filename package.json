@@ -12,11 +12,13 @@
     "node": "^26.0.0"
   },
   "scripts": {
+    "dev:api": "npm run dev --workspace @alforje/api",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:unit": "npm run test:unit --workspaces --if-present",
     "test:snapshot": "bash infra/scripts/test-snapshot.sh"
   },
   "devDependencies": {

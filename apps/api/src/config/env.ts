@@ -1,0 +1,25 @@
+import { z } from 'zod';
+
+const envSchema = z.object({
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+/**
+ * Lê e confere as variáveis de ambiente. Se algo estiver errado, a API nem liga:
+ * é melhor descobrir agora do que no meio de um pedido.
+ */
+export function readEnv(source: Record<string, string | undefined>): Env {
+  const result = envSchema.safeParse(source);
+  if (result.success) return result.data;
+
+  // Mostra só o NOME de cada variável. O valor pode ser um segredo.
+  const names = [...new Set(result.error.issues.map((issue) => issue.path.join('.')))];
+  throw new Error(
+    `Variáveis de ambiente ausentes ou inválidas: ${names.join(', ')}. ` +
+      'Confira o seu arquivo .env (o modelo é o .env.example).',
+  );
+}

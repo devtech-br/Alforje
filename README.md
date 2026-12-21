@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto: estrutura, padrões de código e o banco de dados local. A API e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local) e a base da API, com a rota `/health`. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -27,12 +27,14 @@ nvm install            # instala a versão do Node indicada no .nvmrc
 npm install            # instala as dependências de todo o projeto
 cp .env.example .env   # cria o seu arquivo de configuração local
 docker compose up -d   # sobe o banco (PostgreSQL) e a caixa de e-mail de teste (Mailpit)
+npm run dev:api        # liga a API (Ctrl+C para parar)
 ```
 
 Para conferir:
 
 - `docker compose ps` deve mostrar os serviços `db` e `mail` com o status `Up` (depois de alguns segundos, o `db` mostra `Up ... (healthy)`).
 - A caixa de e-mail de teste abre em http://localhost:8025.
+- http://localhost:3000/health deve responder `{"status":"ok","database":"up"}`.
 
 ### Deu erro de "porta em uso"?
 
@@ -40,14 +42,16 @@ Se aparecer algo como `port is already allocated` ou `address already in use`, o
 
 ## Comandos úteis
 
-| Comando                 | O que faz                                               |
-| ----------------------- | ------------------------------------------------------- |
-| `npm run lint`          | procura erros e más práticas no código (ESLint)         |
-| `npm run format`        | formata o código (Prettier)                             |
-| `npm run format:check`  | só confere a formatação, sem mudar nada                 |
-| `npm run typecheck`     | confere os tipos do TypeScript                          |
-| `npm test`              | roda os testes (Vitest)                                 |
-| `npm run test:snapshot` | testa o script que gera os pontos de partida dos livros |
+| Comando                 | O que faz                                                  |
+| ----------------------- | ---------------------------------------------------------- |
+| `npm run dev:api`       | liga a API e reinicia a cada mudança no código             |
+| `npm run lint`          | procura erros e más práticas no código (ESLint)            |
+| `npm run format`        | formata o código (Prettier)                                |
+| `npm run format:check`  | só confere a formatação, sem mudar nada                    |
+| `npm run typecheck`     | confere os tipos do TypeScript                             |
+| `npm test`              | roda todos os testes (Vitest); o banco precisa estar no ar |
+| `npm run test:unit`     | roda só os testes que não usam o banco                     |
+| `npm run test:snapshot` | testa o script que gera os pontos de partida dos livros    |
 
 ## Estrutura
 

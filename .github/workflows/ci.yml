@@ -50,9 +50,6 @@ jobs:
       - name: Checagem de tipos (TypeScript)
         run: npm run typecheck
 
-      - name: Testes (Vitest)
-        run: npm test
-
       - name: Docker Compose válido
         run: docker compose config --quiet
 
@@ -61,7 +58,9 @@ jobs:
         run: |
           docker compose up -d --wait
           docker compose ps
-          docker compose down -v
+
+      - name: Testes (Vitest), com o banco de verdade
+        run: npm test
 
       - name: Scripts de shell (ShellCheck)
         run: shellcheck infra/scripts/*.sh
@@ -126,4 +125,5 @@ jobs:
           npm run lint
           npm run format:check
           npm run typecheck
-          npm test
+          # Só os testes sem banco: as máquinas macOS do GitHub não têm Docker.
+          npm run test:unit
