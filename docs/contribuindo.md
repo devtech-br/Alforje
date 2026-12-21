@@ -1,10 +1,10 @@
 # Convenções do projeto
 
-Como o código do Chegaí é organizado no Git. Estas regras valem para quem mantém o projeto e para você, leitor, quando fizer os exercícios dos livros.
+Como o código do Alforje é organizado no Git. Estas regras valem para quem mantém o projeto e para você, leitor, quando fizer os exercícios dos livros.
 
 ## Branches
 
-- `main`: a versão estável do Chegaí. Só recebe código por pull request (PR), com todas as verificações da lista no fim desta página passando.
+- `main`: a versão estável do Alforje. Só recebe código por pull request (PR), com todas as verificações da lista no fim desta página passando.
 - `feat/<assunto>`: uma funcionalidade nova. Ex.: `feat/carrinho`.
 - `fix/<assunto>`: correção de bug. Ex.: `fix/arredondamento-taxa`.
 - `docs/<assunto>`: só documentação.
@@ -45,11 +45,11 @@ Cada capítulo prático dos livros tem pontos de partida e de chegada marcados c
 Para baixar o projeto já no ponto de partida de um capítulo, use o nome da tag no lugar de `back-cap06-inicio`:
 
 ```bash
-git clone --branch back-cap06-inicio https://github.com/devtech-br/chegai.git chegai-cap06
-cd chegai-cap06
+git clone --branch back-cap06-inicio https://github.com/devtech-br/alforje.git alforje-cap06
+cd alforje-cap06
 ```
 
-O `--branch` aceita o nome de uma tag e já entrega o projeto naquele ponto, numa pasta própria (`chegai-cap06`), separada de qualquer outra cópia que você tenha.
+O `--branch` aceita o nome de uma tag e já entrega o projeto naquele ponto, numa pasta própria (`alforje-cap06`), separada de qualquer outra cópia que você tenha.
 
 O Git vai avisar que você está em **"detached HEAD"**: significa só que você está parado numa tag, e não num branch. Para fazer os exercícios e salvar os seus commits, crie um branch seu logo em seguida:
 
@@ -59,7 +59,7 @@ git switch -c meus-exercicios
 
 ## Pontos de partida gerados por script
 
-Alguns livros começam de uma versão do Chegaí com partes removidas de propósito. Exemplo: o livro de Infra começa com o app pronto e com o banco subindo pelo `docker-compose.yml`, mas sem Dockerfile do app e sem pipeline de CI/CD, porque montar isso é o assunto do livro.
+Alguns livros começam de uma versão do Alforje com partes removidas de propósito. Exemplo: o livro de Infra começa com o app pronto e com o banco subindo pelo `docker-compose.yml`, mas sem Dockerfile do app e sem pipeline de CI/CD, porque montar isso é o assunto do livro.
 
 Essas versões são geradas pelo script `infra/scripts/snapshot.sh`, a partir dos perfis em `infra/scripts/perfis/`. Cada ponto de partida é publicado junto com o livro correspondente, com as tags de início e de fim de cada capítulo. Você baixa do mesmo jeito mostrado acima, pelo nome da tag.
 

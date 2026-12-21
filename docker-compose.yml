@@ -1,4 +1,4 @@
-# Serviços que o Chegaí usa no ambiente local.
+# Serviços que o Alforje usa no ambiente local.
 # Subir tudo:      docker compose up -d
 # Ver o que roda:  docker compose ps
 # Parar tudo:      docker compose down        (os dados do banco continuam no volume)
@@ -15,9 +15,9 @@ services:
     # Versão fixa do PostgreSQL 18, para todo leitor ter exatamente o mesmo banco.
     image: postgres:18.7-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-chegai}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chegai}
-      POSTGRES_DB: ${POSTGRES_DB:-chegai}
+      POSTGRES_USER: ${POSTGRES_USER:-alforje}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alforje}
+      POSTGRES_DB: ${POSTGRES_DB:-alforje}
     ports:
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
@@ -30,14 +30,14 @@ services:
       test:
         [
           'CMD-SHELL',
-          'pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-chegai} -d ${POSTGRES_DB:-chegai}',
+          'pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-alforje} -d ${POSTGRES_DB:-alforje}',
         ]
       interval: 5s
       timeout: 5s
       retries: 10
 
   mail:
-    # Mailpit: "caixa de entrada falsa". Todo e-mail que o Chegaí enviar no ambiente local
+    # Mailpit: "caixa de entrada falsa". Todo e-mail que o Alforje enviar no ambiente local
     # (ex.: recuperar senha) aparece em http://localhost:8025 e nunca chega a ninguém de verdade.
     image: axllent/mailpit:v1.35.0
     ports:

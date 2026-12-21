@@ -1,8 +1,8 @@
 {
-  "name": "chegai",
+  "name": "alforje",
   "version": "0.1.0",
   "private": true,
-  "description": "Chegaí: app de delivery fictício e completo, usado como laboratório nos livros e vídeos do canal DEV & TECH.",
+  "description": "Alforje: app de delivery fictício e completo, usado como laboratório nos livros e vídeos do canal DEV & TECH.",
   "type": "module",
   "workspaces": [
     "apps/*",

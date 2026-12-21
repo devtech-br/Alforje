@@ -69,7 +69,7 @@ jobs:
   autoria:
     name: Identidade dos commits
     # Só vale no repositório do canal: no seu fork, os commits são seus e têm o seu nome.
-    if: github.repository == 'devtech-br/chegai'
+    if: github.repository_owner == 'devtech-br'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

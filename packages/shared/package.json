@@ -1,5 +1,5 @@
 {
-  "name": "@chegai/shared",
+  "name": "@alforje/shared",
   "version": "0.1.0",
   "private": true,
   "description": "Código compartilhado entre a API e o site (tipos, validações e utilitários).",

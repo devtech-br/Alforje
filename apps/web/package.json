@@ -1,8 +1,8 @@
 {
-  "name": "@chegai/web",
+  "name": "@alforje/web",
   "version": "0.1.0",
   "private": true,
-  "description": "Site do Chegaí (cliente, loja, entregador e admin). Construído passo a passo no livro de Front-end.",
+  "description": "Site do Alforje (cliente, loja, entregador e admin).",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",

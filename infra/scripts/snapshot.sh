@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gera um "ponto de partida": uma cópia do Chegaí sem alguns arquivos,
+# Gera um "ponto de partida": uma cópia do Alforje sem alguns arquivos,
 # para o leitor de um livro começar do ponto certo.
 # Exemplo: o livro de Infra/DevOps começa com o app pronto, mas SEM Dockerfile
 # e SEM pipeline de CI/CD, porque montar isso é o assunto do livro.
@@ -43,7 +43,7 @@ destino="$2"
 criar_git="${3:-}"
 [[ -z "$criar_git" || "$criar_git" == "--git" ]] || erro "opção desconhecida: '$criar_git' (a única opção é --git)"
 
-raiz="$(git rev-parse --show-toplevel 2>/dev/null)" || erro "rode este script dentro do repositório do Chegaí"
+raiz="$(git rev-parse --show-toplevel 2>/dev/null)" || erro "rode este script dentro do repositório do Alforje"
 raiz="$(cd "$raiz" && pwd -P)"
 arquivo_perfil="$raiz/infra/scripts/perfis/$perfil.txt"
 [[ -f "$arquivo_perfil" ]] || erro "perfil '$perfil' não encontrado em infra/scripts/perfis/"
@@ -125,7 +125,7 @@ if [[ "$criar_git" == "--git" ]]; then
   git -C "$destino" add --all
   # As opções -c ignoram configurações pessoais do seu Git (assinatura e hooks),
   # que poderiam fazer este commit automático falhar.
-  git -C "$destino" -c user.name="Chegaí" -c user.email="chegai@example.com" \
+  git -C "$destino" -c user.name="Alforje" -c user.email="alforje@example.com" \
     -c commit.gpgsign=false -c core.hooksPath=/dev/null \
     commit --quiet -m "Ponto de partida: $perfil"
   echo "repositório Git criado em $destino"

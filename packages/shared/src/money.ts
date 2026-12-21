@@ -1,4 +1,4 @@
-// No Chegaí, todo valor em dinheiro é guardado em CENTAVOS, como número inteiro.
+// No Alforje, todo valor em dinheiro é guardado em CENTAVOS, como número inteiro.
 // Por quê? Números com vírgula (ponto flutuante) erram contas simples:
 // 0.1 + 0.2 dá 0.30000000000000004. Com centavos inteiros, 10 + 20 dá 30, sempre.
 

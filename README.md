@@ -1,8 +1,8 @@
-# Chegaí
+# Alforje
 
 **App de delivery fictício e completo, feito para aprender tecnologia na prática.**
 
-O Chegaí é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH** ([@devtechbr](https://www.youtube.com/@devtechbr)). Cliente pede, loja prepara, entregador leva e o cliente avalia, com API, site, banco de dados, testes e pipeline de verdade.
+O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH** ([@devtechbr](https://www.youtube.com/@devtechbr)). Cliente pede, loja prepara, entregador leva e o cliente avalia, com API, site, banco de dados, testes e pipeline de verdade.
 
 > ⚠️ **App fictício para fins educacionais.** Lojas, pessoas, endereços e pagamentos são inventados. Nenhum pagamento é real.
 
@@ -21,8 +21,8 @@ O Chegaí é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 ## Como rodar
 
 ```bash
-git clone https://github.com/devtech-br/chegai.git
-cd chegai
+git clone https://github.com/devtech-br/alforje.git
+cd alforje
 nvm install            # instala a versão do Node indicada no .nvmrc
 npm install            # instala as dependências de todo o projeto
 cp .env.example .env   # cria o seu arquivo de configuração local
@@ -51,7 +51,7 @@ Se aparecer algo como `port is already allocated` ou `address already in use`, o
 
 ## Estrutura
 
-O Chegaí é um **monorepo**: um único repositório com várias partes do sistema. Cada parte é um **workspace** do npm, com o seu próprio `package.json`, e um `npm install` na raiz instala tudo de uma vez.
+O Alforje é um **monorepo**: um único repositório com várias partes do sistema. Cada parte é um **workspace** do npm, com o seu próprio `package.json`, e um `npm install` na raiz instala tudo de uma vez.
 
 Ferramentas como o TypeScript e o Vitest ficam instaladas na raiz e servem para todos os workspaces.
 
@@ -65,7 +65,7 @@ docs/             documentação do projeto
 
 ## Licença
 
-O **código** do Chegaí usa a [licença MIT](LICENSE): você pode estudar, modificar e usar no seu portfólio. O nome e a marca "Chegaí" e o conteúdo dos livros e vídeos do canal DEV & TECH não fazem parte dessa licença.
+O **código** do Alforje usa a [licença MIT](LICENSE): você pode estudar, modificar e usar no seu portfólio. O nome e a marca "Alforje" e o conteúdo dos livros e vídeos do canal DEV & TECH não fazem parte dessa licença.
 
 ## Contribuindo
 
