@@ -26,13 +26,13 @@ cd alforje
 nvm install            # instala a versão do Node indicada no .nvmrc
 npm install            # instala as dependências de todo o projeto
 cp .env.example .env   # cria o seu arquivo de configuração local
-docker compose up -d --wait   # sobe o banco (PostgreSQL) e a caixa de e-mail de teste (Mailpit)
+docker compose up -d --wait  # sobe o banco (PostgreSQL) e a caixa de e-mail de teste (Mailpit)
 npm run dev:api        # liga a API (Ctrl+C para parar)
 ```
 
-Para conferir:
-
 A API ocupa este terminal enquanto está ligada. Abra **outro terminal** na mesma pasta para os próximos comandos.
+
+Para conferir:
 
 - `docker compose ps` deve mostrar os serviços `db` e `mail` com o status `Up` (depois de alguns segundos, o `db` mostra `Up ... (healthy)`).
 - A caixa de e-mail de teste abre em http://localhost:8025.
