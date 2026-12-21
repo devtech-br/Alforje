@@ -17,13 +17,15 @@ export function createPool(connectionString: string, logger: Logger): Pool {
 }
 
 /** Faz a consulta mais simples que existe, só para saber se o banco responde. */
-export async function checkDatabase(pool: Pool): Promise<boolean> {
+export async function checkDatabase(pool: Pool, logger: Logger): Promise<boolean> {
   try {
     // O "query_timeout" vale para o banco que congelou: a conexão existe, mas ninguém responde.
     const query = { text: 'SELECT 1', query_timeout: TIMEOUT_MS };
     await pool.query(query);
     return true;
-  } catch {
+  } catch (erro) {
+    // Senha errada, porta errada ou banco parado: a causa fica no log.
+    logger.warn({ err: erro }, 'o banco não respondeu');
     return false;
   }
 }

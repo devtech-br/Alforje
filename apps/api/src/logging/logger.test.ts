@@ -14,7 +14,8 @@ it('nunca escreve senha nem token', () => {
   const logger = createLogger('info', destino);
   logger.info({ password: 'segredo-1', user: { password: 'segredo-2', token: 'segredo-3' } });
   logger.info({ body: { refreshToken: 'segredo-4', accessToken: 'segredo-5' } });
-  expect(linhas).toHaveLength(2);
+  logger.info({ headers: { authorization: 'segredo-6', cookie: 'segredo-7' } });
+  expect(linhas).toHaveLength(3);
   expect(linhas.join()).not.toContain('segredo');
 });
 
@@ -25,7 +26,7 @@ it('registra a requisição com o mesmo id da resposta, sem token nem cookie', a
     logger: createLogger('info', destino),
   });
   const resposta = await request(app)
-    .get('/health')
+    .get('/health?token=segredo-3')
     .set('Authorization', 'Bearer segredo-1')
     .set('Cookie', 'refreshToken=segredo-2');
   expect(linhas).toHaveLength(1);

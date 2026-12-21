@@ -17,7 +17,8 @@ export function requestLogger(logger: Logger) {
     customLogLevel: (_req, res, erro) => (erro || res.statusCode >= 500 ? 'error' : 'info'),
     // Só o necessário. Os cabeçalhos ficam de fora porque levam o token e o cookie.
     serializers: {
-      req: ({ id, method, url }) => ({ id, method, url }),
+      // O que vem depois do "?" também sai, porque alguém pode mandar um segredo ali.
+      req: ({ id, method, url }) => ({ id, method, url: url.split('?')[0] }),
       res: ({ statusCode }) => ({ statusCode }),
     },
   });

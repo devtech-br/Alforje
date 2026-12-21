@@ -7,14 +7,14 @@ import { createLogger } from './logging/logger.ts';
 const env = readEnv(process.env);
 const logger = createLogger(env.LOG_LEVEL);
 const pool = createPool(env.DATABASE_URL, logger);
-const app = createApp({ checkDatabase: () => checkDatabase(pool), logger });
+const app = createApp({ checkDatabase: () => checkDatabase(pool, logger), logger });
 
-const server = app.listen(env.PORT, (erro) => {
+const server = app.listen(env.PORT, env.HOST, (erro) => {
   if (erro) {
     logger.fatal({ err: erro }, 'a API não conseguiu ligar');
     process.exit(1);
   }
-  logger.info(`API no ar em http://localhost:${env.PORT}`);
+  logger.info(`API no ar em http://${env.HOST}:${env.PORT}`);
 });
 
 // SIGINT é o Ctrl+C; SIGTERM é o pedido de parada do Docker e da hospedagem.

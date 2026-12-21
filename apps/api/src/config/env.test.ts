@@ -4,7 +4,12 @@ import { readEnv } from './env.ts';
 const DATABASE_URL = 'postgresql://usuario:senha@localhost:5432/banco';
 
 it('usa os valores padrão quando só o banco foi informado', () => {
-  expect(readEnv({ DATABASE_URL })).toEqual({ DATABASE_URL, PORT: 3000, LOG_LEVEL: 'info' });
+  expect(readEnv({ DATABASE_URL })).toEqual({
+    DATABASE_URL,
+    HOST: '127.0.0.1',
+    PORT: 3000,
+    LOG_LEVEL: 'info',
+  });
 });
 
 it('converte a porta para número', () => {
