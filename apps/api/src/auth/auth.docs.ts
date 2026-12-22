@@ -31,7 +31,7 @@ export const authDocs: RouteDoc[] = [
     success: {
       201: { description: 'Conta criada. O cookie da sessão vai junto.', body: session },
     },
-    errors: { 409: ['EMAIL_ALREADY_USED'] },
+    errors: { 409: ['EMAIL_ALREADY_USED'], 429: ['TOO_MANY_REQUESTS'] },
   },
   {
     method: 'post',
@@ -43,7 +43,11 @@ export const authDocs: RouteDoc[] = [
       example: { email: 'cliente01@example.com', password: 'alforje123' },
     },
     success: { 200: { description: 'O cookie da sessão vai junto.', body: session } },
-    errors: { 401: ['INVALID_CREDENTIALS'], 403: ['ACCOUNT_BLOCKED'] },
+    errors: {
+      401: ['INVALID_CREDENTIALS'],
+      403: ['ACCOUNT_BLOCKED'],
+      429: ['TOO_MANY_REQUESTS'],
+    },
   },
   {
     method: 'post',

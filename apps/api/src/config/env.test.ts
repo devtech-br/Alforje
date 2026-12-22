@@ -15,6 +15,7 @@ it('usa os valores padrão quando só o obrigatório foi informado', () => {
     LOG_LEVEL: 'info',
     UPLOAD_DIR: 'uploads',
     SITE_URL: 'http://localhost:5173',
+    CLIENT_IP_HEADER: '',
     SMTP_HOST: '',
     SMTP_PORT: 1025,
   });

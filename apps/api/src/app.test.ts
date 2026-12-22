@@ -76,3 +76,37 @@ describe('cabeçalhos', () => {
     expect(segunda.headers['x-request-id']).not.toBe(primeira.headers['x-request-id']);
   });
 });
+
+describe('CORS: que outros sites podem ler a API', () => {
+  const app = createTestApp({ siteUrl: 'https://site.example' });
+  const from = (origin: string) => request(app).get('/health').set('Origin', origin);
+
+  it('só libera o endereço do site', async () => {
+    const doSite = await from('https://site.example');
+    expect(doSite.headers['access-control-allow-origin']).toBe('https://site.example');
+    expect(doSite.headers['access-control-allow-credentials']).toBe('true');
+    // Para os outros, a resposta continua dizendo o único permitido, e o navegador barra.
+    const deOutro = await from('https://outro.example');
+    expect(deOutro.headers['access-control-allow-origin']).toBe('https://site.example');
+  });
+
+  it('responde à pergunta que o navegador faz antes de mandar', async () => {
+    const resposta = await request(app)
+      .options('/api/v1/orders')
+      .set('Origin', 'https://site.example')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'authorization,idempotency-key');
+    expect(resposta.status).toBe(204);
+    expect(resposta.headers['access-control-allow-headers']).toBe('authorization,idempotency-key');
+  });
+});
+
+it('só manda o navegador trocar http por https quando o site usa https', async () => {
+  const policy = async (secureCookie: boolean) =>
+    (await request(createTestApp({ secureCookie })).get('/health')).headers[
+      'content-security-policy'
+    ];
+  expect(await policy(true)).toContain('upgrade-insecure-requests');
+  expect(await policy(false)).not.toContain('upgrade-insecure-requests');
+  expect(await policy(false)).toContain("default-src 'self'");
+});

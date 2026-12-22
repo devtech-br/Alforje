@@ -8,7 +8,7 @@ import { createOpenApiDocument, fullPath } from './openapi.ts';
 /** "GET /orders/{id}" para cada rota que o Express conhece. */
 function realRoutes(): string[] {
   const { stack } = createTestExpressApp().router as unknown as Router;
-  return stack
+  const routes = stack
     .flatMap(({ handle }) => ('stack' in handle ? (handle as unknown as Router).stack : []))
     .flatMap(({ route }) => {
       if (!route || typeof route.path !== 'string') return []; // só um porteiro, não uma rota
@@ -17,6 +17,7 @@ function realRoutes(): string[] {
       return methods.map((method) => `${method.toUpperCase()} ${path}`);
     })
     .filter((route) => route !== 'GET /docs/openapi.json');
+  return [...new Set(routes)]; // as rotas com limite de tentativas aparecem duas vezes
 }
 
 it('descreve todas as rotas da API, e nenhuma que não existe', () => {

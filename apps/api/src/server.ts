@@ -19,6 +19,7 @@ const app = createApp({
   jwtSecret: env.JWT_SECRET,
   secureCookie: env.COOKIE_SECURE,
   siteUrl: env.SITE_URL,
+  clientIpHeader: env.CLIENT_IP_HEADER,
 });
 
 const server = app.listen(env.PORT, env.HOST, (erro) => {

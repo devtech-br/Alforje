@@ -1,3 +1,4 @@
+import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
@@ -21,6 +22,7 @@ import { storeOrderRoutes } from './orders/store-order.routes.ts';
 import { passwordResetRoutes } from './password-reset/password-reset.routes.ts';
 import { paymentRoutes } from './payments/payment.routes.ts';
 import { reviewRoutes } from './reviews/review.routes.ts';
+import { accountLimits, DEFAULT_LIMITS, type Limits } from './security/rate-limit.ts';
 import { myStoreRoutes } from './stores/my-store.routes.ts';
 import { storeRoutes } from './stores/store.routes.ts';
 
@@ -38,6 +40,10 @@ type AppDependencies = {
   secureCookie: boolean;
   /** O endereço do site, para os links dos e-mails: "http://localhost:5173". */
   siteUrl: string;
+  /** O cabeçalho em que a hospedagem manda o IP de quem acessa. Vazio: usa o da conexão. */
+  clientIpHeader: string;
+  /** Quantas tentativas cada IP tem nas rotas de conta. */
+  limits?: Limits;
 };
 
 /**
@@ -55,11 +61,31 @@ export function createApp({
   jwtSecret,
   secureCookie,
   siteUrl,
+  clientIpHeader,
+  limits = DEFAULT_LIMITS,
 }: AppDependencies) {
   const app = express();
 
   app.use(requestLogger(logger));
-  app.use(helmet()); // cabeçalhos de segurança
+  app.use(
+    // Cabeçalhos de segurança. Um deles faz o navegador trocar http por https, e isso só
+    // serve num site que tem https: no seu computador, a página /docs não abriria no Safari.
+    helmet({
+      contentSecurityPolicy: {
+        directives: { upgradeInsecureRequests: secureCookie ? [] : null },
+      },
+    }),
+  );
+  // CORS: de todos os sites da internet, só o nosso pode ler as respostas pelo navegador.
+  app.use(
+    cors({
+      origin: siteUrl,
+      credentials: true, // deixa o cookie da sessão ir junto
+      exposedHeaders: ['X-Request-Id', 'Retry-After'],
+    }),
+  );
+  // Antes de ler o corpo: quem passou do limite gasta o mínimo da API.
+  app.use('/api/v1', accountLimits(limits, clientIpHeader));
   app.use(express.json()); // lê o corpo em JSON (até 100 kB)
 
   app.use(healthRoutes(checkDatabase));

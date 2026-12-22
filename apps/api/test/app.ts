@@ -6,13 +6,16 @@ import { createPrisma, type PrismaClient } from '../src/db/prisma.ts';
 import { createDiskStorage, type ImageStorage } from '../src/images/image-storage.ts';
 import { createLogger } from '../src/logging/logger.ts';
 import type { Mailer } from '../src/mail/mailer.ts';
+import type { Limits } from '../src/security/rate-limit.ts';
 import { checkingDocs } from './check-docs.ts';
 
 const JWT_SECRET = 'segredo-usado-so-nos-testes-da-api';
 
 type TestAppOptions = {
   checkDatabase?: () => Promise<boolean>;
+  clientIpHeader?: string;
   images?: ImageStorage;
+  limits?: Limits;
   logger?: Logger;
   mailer?: Mailer | null;
   prisma?: PrismaClient;
@@ -38,6 +41,9 @@ export function createTestExpressApp({
   // Um correio que aceita tudo e não entrega nada.
   mailer = { send: async () => {} },
   siteUrl = 'http://localhost:5173',
+  clientIpHeader = '',
+  // Sem limite na prática: os testes fazem centenas de logins do mesmo endereço.
+  limits = { loginFailures: 1_000_000, accountRequests: 1_000_000 },
 }: TestAppOptions = {}) {
   return createApp({
     checkDatabase,
@@ -48,6 +54,8 @@ export function createTestExpressApp({
     jwtSecret: JWT_SECRET,
     secureCookie,
     siteUrl,
+    clientIpHeader,
+    limits,
   });
 }
 

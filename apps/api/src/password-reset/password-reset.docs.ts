@@ -13,7 +13,7 @@ export const passwordResetDocs: RouteDoc[] = [
       'A resposta é igual para um e-mail sem conta. Sem o `SMTP_HOST` na configuração, a rota não existe (404).',
     body: { schema: forgotPasswordSchema, example: { email: 'cliente01@example.com' } },
     success: { 202: { description: 'Pedido recebido. O e-mail sai logo depois.' } },
-    errors: { 404: ['NOT_FOUND'] },
+    errors: { 404: ['NOT_FOUND'], 429: ['TOO_MANY_REQUESTS'] },
   },
   {
     method: 'post',
@@ -27,6 +27,11 @@ export const passwordResetDocs: RouteDoc[] = [
       example: { token: 'COLE_O_TOKEN_DO_LINK', password: 'outra-senha-9' },
     },
     success: { 204: { description: 'Senha trocada, e todas as sessões encerradas.' } },
-    errors: { 400: ['INVALID_RESET_LINK'], 403: ['ACCOUNT_BLOCKED'], 404: ['NOT_FOUND'] },
+    errors: {
+      400: ['INVALID_RESET_LINK'],
+      403: ['ACCOUNT_BLOCKED'],
+      404: ['NOT_FOUND'],
+      429: ['TOO_MANY_REQUESTS'],
+    },
   },
 ];

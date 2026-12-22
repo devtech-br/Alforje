@@ -93,6 +93,8 @@ curl -s http://localhost:3000/api/v1/me -H 'Authorization: Bearer COLE_O_TOKEN_A
 
 Se você já tinha o projeto antes destas rotas, copie para o seu `.env` as linhas `JWT_SECRET` e `COOKIE_SECURE` do `.env.example`. Sem o `JWT_SECRET`, a API não liga.
 
+**Errou a senha muitas vezes?** Depois de 10 erros em 15 minutos, o login responde `TOO_MANY_REQUESTS` (429) para o seu computador. Quem acerta a senha não gasta tentativas. O cadastro e a troca de senha somam até 30 usos no mesmo tempo. A conta fica na memória da API: para zerar, desligue e ligue de novo.
+
 ### Esqueci a senha
 
 A API manda um link para o e-mail da conta. No seu computador, o e-mail cai na caixa de teste, em http://localhost:8025, e nunca chega a ninguém de verdade.

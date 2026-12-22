@@ -28,6 +28,13 @@ const envSchema = databaseEnvSchema
       .url({ protocol: /^https?$/ })
       .default('http://localhost:5173')
       .transform((url) => new URL(url).origin),
+    // Só na hospedagem: o cabeçalho em que ela manda o IP de quem acessa. Use um que ela
+    // sempre escreve por cima, senão qualquer um inventa o próprio IP e escapa dos limites.
+    CLIENT_IP_HEADER: z
+      .string()
+      .trim()
+      .regex(/^[\w-]*$/)
+      .default(''),
     // O servidor que manda os e-mails. Vazio desliga o "esqueci a senha".
     SMTP_HOST: z.string().trim().default(''),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
