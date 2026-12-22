@@ -19,7 +19,7 @@ export default defineConfig({
         // Rápidos e sem banco.
         test: {
           name: 'unit',
-          include: ['{src,prisma,test}/**/*.test.ts'],
+          include: ['{src,prisma,test,perf}/**/*.test.ts'],
           exclude: ['**/*.db.test.ts'],
         },
       },

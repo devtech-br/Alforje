@@ -24,6 +24,7 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "perf": "npm run perf --workspace @alforje/api",
     "test:coverage": "npm run test --workspace @alforje/api -- --config vitest.coverage.config.ts --coverage",
     "licenses": "node --test infra/scripts/confere-licencas.test.js && node infra/scripts/confere-licencas.js",
     "test:unit": "npm run test:unit --workspaces --if-present",

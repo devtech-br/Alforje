@@ -81,6 +81,11 @@ jobs:
           DATABASE_URL: postgresql://alforje:alforje@localhost:5432/alforje
         run: npm run db:seed
 
+      - name: Tempo de resposta (95% em até 500 ms)
+        env:
+          DATABASE_URL: postgresql://alforje:alforje@localhost:5432/alforje
+        run: npm run perf
+
       - name: Scripts de shell (ShellCheck)
         run: shellcheck infra/scripts/*.sh .githooks/*
 

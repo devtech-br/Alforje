@@ -15,6 +15,7 @@ const ALLOWED = [
   'BlueOak-1.0.0',
   'CC0-1.0',
   'Unlicense',
+  'Zlib',
 ];
 
 /** Licenças com mais condições: cada uma só vale para o pacote que alguém já conferiu. */

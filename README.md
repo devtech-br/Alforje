@@ -376,23 +376,24 @@ Se aparecer algo como `port is already allocated` ou `address already in use`, o
 
 ## Comandos úteis
 
-| Comando                 | O que faz                                                                                    |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| `npm run dev:api`       | liga a API e reinicia a cada mudança no código                                               |
-| `npm run db:migrate`    | aplica no banco as migrações que faltam                                                      |
-| `npm run db:seed`       | cria a cidade de exemplo, se o banco estiver vazio                                           |
-| `npm run db:fill`       | acrescenta 50 mil pedidos antigos, para estudar consultas                                    |
-| `npm run db:generate`   | gera de novo o código do Prisma, depois de mudar o schema                                    |
-| `npm run db:check`      | confere se o banco está igual ao `schema.prisma`                                             |
-| `npm run lint`          | procura erros e más práticas no código (ESLint)                                              |
-| `npm run format`        | formata o código (Prettier)                                                                  |
-| `npm run format:check`  | só confere a formatação, sem mudar nada                                                      |
-| `npm run typecheck`     | confere os tipos do TypeScript                                                               |
-| `npm test`              | roda todos os testes (Vitest); o banco e a caixa de e-mail precisam estar no ar              |
-| `npm run test:unit`     | roda só os testes que não usam o banco                                                       |
-| `npm run test:coverage` | roda os testes da API e mede a cobertura; o relatório fica em `apps/api/coverage/index.html` |
-| `npm run licenses`      | confere a licença de todas as bibliotecas instaladas                                         |
-| `npm run test:snapshot` | testa o script que gera os pontos de partida dos livros                                      |
+| Comando                 | O que faz                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm run dev:api`       | liga a API e reinicia a cada mudança no código                                                   |
+| `npm run db:migrate`    | aplica no banco as migrações que faltam                                                          |
+| `npm run db:seed`       | cria a cidade de exemplo, se o banco estiver vazio                                               |
+| `npm run db:fill`       | acrescenta 50 mil pedidos antigos, para estudar consultas                                        |
+| `npm run db:generate`   | gera de novo o código do Prisma, depois de mudar o schema                                        |
+| `npm run db:check`      | confere se o banco está igual ao `schema.prisma`                                                 |
+| `npm run lint`          | procura erros e más práticas no código (ESLint)                                                  |
+| `npm run format`        | formata o código (Prettier)                                                                      |
+| `npm run format:check`  | só confere a formatação, sem mudar nada                                                          |
+| `npm run typecheck`     | confere os tipos do TypeScript                                                                   |
+| `npm test`              | roda todos os testes (Vitest); o banco e a caixa de e-mail precisam estar no ar                  |
+| `npm run test:unit`     | roda só os testes que não usam o banco                                                           |
+| `npm run test:coverage` | roda os testes da API e mede a cobertura; o relatório fica em `apps/api/coverage/index.html`     |
+| `npm run licenses`      | confere a licença de todas as bibliotecas instaladas                                             |
+| `npm run perf`          | mede o tempo de resposta da lista de lojas e do cardápio (precisa da cidade de exemplo no banco) |
+| `npm run test:snapshot` | testa o script que gera os pontos de partida dos livros                                          |
 
 ## Estrutura
 
