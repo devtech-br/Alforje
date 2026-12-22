@@ -27,12 +27,13 @@ Os erros da API saem no mesmo formato:
 | 409    | `CART_FULL`                 | o carrinho já tem 50 itens diferentes                                                      |
 | 409    | `CART_ITEMS_UNAVAILABLE`    | algum item do carrinho ficou indisponível; ver o carrinho tira o item, e aí dá para fechar |
 | 409    | `EMAIL_ALREADY_USED`        | já existe uma conta com o e-mail do cadastro                                               |
+| 409    | `IDEMPOTENCY_KEY_REUSED`    | a `Idempotency-Key` já foi usada em outro pedido ou com outro `scenario`                   |
 | 409    | `INVALID_STATUS_TRANSITION` | o pedido não está no status que a ação exige, como aceitar um pedido cancelado             |
 | 409    | `MENU_CATEGORY_NAME_TAKEN`  | o cardápio da loja já tem uma categoria com esse nome                                      |
 | 409    | `MENU_CATEGORY_NOT_EMPTY`   | o lojista tentou apagar uma categoria que ainda tem itens                                  |
 | 409    | `MENU_ITEM_UNAVAILABLE`     | o item existe, mas o lojista marcou como indisponível                                      |
 | 409    | `OUT_OF_DELIVERY_AREA`      | o endereço está fora do raio de entrega da loja                                            |
-| 409    | `PAYMENT_IN_PROGRESS`       | há um pagamento em andamento, e a ação precisa esperar ele terminar                        |
+| 409    | `PAYMENT_IN_PROGRESS`       | o pedido já tem um pagamento em andamento ou aprovado                                      |
 | 409    | `STORE_CLOSED`              | a loja está fechada neste momento                                                          |
 | 413    | `PAYLOAD_TOO_LARGE`         | o corpo passa do tamanho aceito                                                            |
 | 422    | `INVALID_IMAGE`             | o arquivo enviado não é uma imagem JPG, PNG ou WebP, está estragado ou tem pixels demais   |

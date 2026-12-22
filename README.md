@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio, imagens, carrinho e pedidos. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio, imagens, carrinho, pedidos e pagamento simulado. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -251,6 +251,29 @@ O motivo vai no corpo: `{"reason":"acabou o queijo"}`. Cancelar um pedido pago m
 O resumo conta os pedidos feitos hoje, no dia de Brasília, que foram pagos e não foram cancelados. O faturamento soma só os itens, sem a taxa de entrega.
 
 **Pedido sem pagamento vence em 15 minutos.** Nenhum programa fica olhando o relógio: a API calcula o status na hora de ler, e grava na próxima mudança. Por isso, se você olhar direto no banco, um pedido vencido ainda pode aparecer como `CRIADO`.
+
+### Pagamento simulado
+
+Nenhum pagamento é real, e não existe campo para número de cartão. Você escolhe o que vai acontecer:
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/orders/COLE_O_ID_DO_PEDIDO/payments \
+  -H 'Authorization: Bearer COLE_O_TOKEN_AQUI' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: minha-tentativa-1' \
+  -d '{"scenario":"APROVAR"}'
+```
+
+| `scenario` | O que acontece                                         |
+| ---------- | ------------------------------------------------------ |
+| `APROVAR`  | aprova na hora, e o pedido vira `PAGO`                 |
+| `RECUSAR`  | recusa, e dá para tentar de novo                       |
+| `DEMORAR`  | fica `PENDENTE` e é aprovado depois de 10 segundos     |
+| `ERRO`     | o sistema de pagamento falha, e dá para tentar de novo |
+
+A `Idempotency-Key` identifica a tentativa e evita cobrar duas vezes. Mandar a mesma chave de novo devolve a mesma tentativa, com o status 200 no lugar do 201. Para tentar de novo depois de uma recusa, use outra chave.
+
+Só existe uma tentativa valendo por vez: com uma pendente ou aprovada, a próxima recebe `PAYMENT_IN_PROGRESS`. As tentativas aparecem no `payments` de `GET /api/v1/orders/:id`.
 
 ### Começar de novo
 
