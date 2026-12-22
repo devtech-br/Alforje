@@ -2,12 +2,12 @@
 //   - cada pessoa tem até 5;
 //   - quem tem algum endereço tem sempre exatamente um padrão;
 //   - ninguém vê nem muda o endereço de outra pessoa.
-import { z } from 'zod';
-import { unauthenticated } from '../access/guards.ts';
+import { lockUser } from '../access/lock-user.ts';
 import { findPlace } from '../city/find-place.ts';
 import type { PrismaClient } from '../db/prisma.ts';
 import { AppError } from '../errors/app-error.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
+import { isId } from '../validation/id.ts';
 import type { AddressInput } from './address.schemas.ts';
 
 const MAX_ADDRESSES = 5;
@@ -87,17 +87,6 @@ export function deleteAddress(prisma: PrismaClient, userId: string, addressId: s
 }
 
 /**
- * Faz as mudanças nos endereços de uma pessoa acontecerem uma de cada vez. Sem isso, dois
- * cliques juntos contariam 4 endereços cada um, e os dois criariam o quinto.
- * O FOR UPDATE trava a linha da pessoa até o fim da transação: quem chega depois espera.
- */
-async function lockUser(tx: Prisma.TransactionClient, userId: string): Promise<void> {
-  const rows = await tx.$queryRaw<unknown[]>`
-    SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
-  if (rows.length === 0) throw unauthenticated(); // a conta foi apagada depois do login
-}
-
-/**
  * Procura pelo id E pela pessoa. O endereço de outra pessoa dá a mesma resposta de um que
  * não existe: um 403 aqui contaria que o endereço existe.
  */
@@ -106,9 +95,9 @@ export async function findOwnAddress(
   userId: string,
   addressId: string,
 ) {
-  // O banco recusa, com erro, procurar por um id que não tem o formato de um id.
-  const isId = z.uuid().safeParse(addressId).success;
-  const address = isId ? await tx.address.findFirst({ where: { id: addressId, userId } }) : null;
+  const address = isId(addressId)
+    ? await tx.address.findFirst({ where: { id: addressId, userId } })
+    : null;
   if (!address) throw new AppError(404, 'NOT_FOUND', 'Endereço não encontrado.');
   return address;
 }

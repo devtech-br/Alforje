@@ -21,9 +21,12 @@ Os erros da API saem no mesmo formato:
 | 403    | `FORBIDDEN`                | o papel da conta não permite usar a rota                                                 |
 | 404    | `NOT_FOUND`                | a rota não existe, ou o item pedido não existe ou é de outra pessoa                      |
 | 409    | `ADDRESS_LIMIT_REACHED`    | a pessoa já tem 5 endereços e tentou criar outro                                         |
+| 409    | `CART_FROM_ANOTHER_STORE`  | o cliente tentou juntar itens de duas lojas no carrinho                                  |
+| 409    | `CART_FULL`                | o carrinho já tem 50 itens diferentes                                                    |
 | 409    | `EMAIL_ALREADY_USED`       | já existe uma conta com o e-mail do cadastro                                             |
 | 409    | `MENU_CATEGORY_NAME_TAKEN` | o cardápio da loja já tem uma categoria com esse nome                                    |
 | 409    | `MENU_CATEGORY_NOT_EMPTY`  | o lojista tentou apagar uma categoria que ainda tem itens                                |
+| 409    | `MENU_ITEM_UNAVAILABLE`    | o item existe, mas o lojista marcou como indisponível                                    |
 | 413    | `PAYLOAD_TOO_LARGE`        | o corpo passa do tamanho aceito                                                          |
 | 422    | `INVALID_IMAGE`            | o arquivo enviado não é uma imagem JPG, PNG ou WebP, está estragado ou tem pixels demais |
 | 422    | `VALIDATION_ERROR`         | há campos errados no corpo ou nos filtros do endereço; o `details` diz quais             |

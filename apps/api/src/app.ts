@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { addressRoutes } from './addresses/address.routes.ts';
 import { authRoutes } from './auth/auth.routes.ts';
+import { cartRoutes } from './cart/cart.routes.ts';
 import type { PrismaClient } from './db/prisma.ts';
 import { districtRoutes } from './districts/district.routes.ts';
 import { errorHandler, notFoundHandler } from './errors/error-handler.ts';
@@ -54,6 +55,7 @@ export function createApp({
   app.use('/api/v1', myStoreRoutes({ prisma, jwtSecret, images }));
   app.use('/api/v1', menuRoutes({ prisma, jwtSecret, images }));
   app.use('/api/v1', imageRoutes(images));
+  app.use('/api/v1', cartRoutes({ prisma, jwtSecret }));
 
   // Sempre por último: rota que não existe e tratamento de erros.
   app.use(notFoundHandler);

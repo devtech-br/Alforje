@@ -72,6 +72,16 @@ export async function createStore(
   });
 }
 
+/** Deixa a loja sempre aberta: dois turnos de 12 horas em cada dia da semana. */
+export function openAllWeek(prisma: PrismaClient, storeId: string) {
+  return prisma.openingHour.createMany({
+    data: [0, 1, 2, 3, 4, 5, 6].flatMap((weekday) => [
+      { storeId, weekday, opensAt: '00:00', closesAt: '12:00' },
+      { storeId, weekday, opensAt: '12:00', closesAt: '00:00' },
+    ]),
+  });
+}
+
 export async function createMenuCategory(
   prisma: PrismaClient,
   data: Partial<Prisma.MenuCategoryUncheckedCreateInput> = {},
@@ -97,6 +107,25 @@ export async function createMenuItem(
       ...data,
     },
   });
+}
+
+/** Põe um item no carrinho do cliente. O carrinho nasce junto com o primeiro item. */
+export async function addToCart(
+  prisma: PrismaClient,
+  customerId: string,
+  menuItemId: string,
+  data: { quantity?: number; note?: string } = {},
+) {
+  const { menuCategory } = await prisma.menuItem.findUniqueOrThrow({
+    where: { id: menuItemId },
+    include: { menuCategory: true },
+  });
+  const cart = await prisma.cart.upsert({
+    where: { customerId },
+    create: { customerId, storeId: menuCategory.storeId },
+    update: {},
+  });
+  return prisma.cartItem.create({ data: { cartId: cart.id, menuItemId, quantity: 1, ...data } });
 }
 
 /** Um pedido de R$ 20,00 (R$ 15,00 em itens e R$ 5,00 de entrega), sem linhas de itens. */

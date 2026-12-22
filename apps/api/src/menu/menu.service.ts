@@ -1,6 +1,5 @@
 // O cardápio: categorias ("Pratos", "Bebidas") com itens dentro.
 // Quem muda é só o dono da loja. O que é de outra loja responde como se não existisse.
-import { z } from 'zod';
 import type { PrismaClient } from '../db/prisma.ts';
 import { AppError } from '../errors/app-error.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
@@ -9,6 +8,7 @@ import { imageUrl } from '../images/image-url.ts';
 import { replaceImage } from '../images/upload.ts';
 import { findMyStoreId, lockMyStore } from '../stores/my-store.service.ts';
 import { findActiveStore } from '../stores/store.service.ts';
+import { isId } from '../validation/id.ts';
 import type { MenuCategoryInput, MenuItemInput } from './menu.schemas.ts';
 
 const LAST_POSITION = 999;
@@ -208,6 +208,3 @@ async function findOwnItem(tx: Prisma.TransactionClient, storeId: string, id: st
   if (!item) throw new AppError(404, 'NOT_FOUND', 'Item não encontrado.');
   return item;
 }
-
-/** O banco recusa, com erro, procurar por um id que não tem o formato de um id. */
-const isId = (text: string) => z.uuid().safeParse(text).success;

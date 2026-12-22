@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio e imagens. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio, imagens e carrinho. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -185,6 +185,30 @@ A API aceita JPG, PNG e WebP de até 2 MB e 25 milhões de pixels. Ela abre a im
 A resposta traz o endereço da imagem no `logoUrl` da loja ou no `photoUrl` do item. Para ver no navegador, junte com o começo: `http://localhost:3000` + o endereço. Quem ainda não tem imagem mostra `null`, como todas as lojas da cidade de exemplo.
 
 As imagens ficam na pasta `apps/api/uploads`. Para mudar de lugar, use a `UPLOAD_DIR` do `.env`. Se a pasta nova ficar dentro do projeto, ponha o nome dela no `.gitignore`, para as imagens não irem para o Git.
+
+### Carrinho
+
+Cada cliente tem um carrinho, sempre com itens de uma loja só. Use o token do cliente e o `id` de um item do cardápio:
+
+```bash
+curl -s -X PUT http://localhost:3000/api/v1/cart/items/COLE_O_ID_DO_ITEM \
+  -H 'Authorization: Bearer COLE_O_TOKEN_AQUI' \
+  -H 'Content-Type: application/json' \
+  -d '{"quantity":2,"note":"sem cebola"}'
+```
+
+| Rota                                    | O que faz                                       |
+| --------------------------------------- | ----------------------------------------------- |
+| `GET /api/v1/cart`                      | mostra o carrinho, com subtotal, taxa e total   |
+| `PUT /api/v1/cart/items/:menuItemId`    | põe o item ou troca a quantidade e a observação |
+| `DELETE /api/v1/cart/items/:menuItemId` | tira o item                                     |
+| `DELETE /api/v1/cart`                   | esvazia o carrinho                              |
+
+A quantidade vai de 1 a 20, e a observação é opcional. O `PUT` troca o que estava lá: mandar 2 deixa 2, e não soma.
+
+- **A taxa** usa o endereço padrão. Para ver com outro, use `GET /api/v1/cart?addressId=COLE_O_ID_DO_ENDERECO`. Sem endereço, o `delivery` e o `totalCents` vêm `null`. Se a loja não entrega nele, `isInsideRadius` vem `false`, e o total continua `null`.
+- **Item de outra loja** é recusado com `CART_FROM_ANOTHER_STORE`. Para trocar de loja, esvazie o carrinho e tente de novo.
+- **Item que ficou indisponível** sai sozinho e aparece uma vez no `removedItems`, para o site avisar. Se o lojista apagar o item do cardápio, ele sai sem aviso.
 
 ### Começar de novo
 
