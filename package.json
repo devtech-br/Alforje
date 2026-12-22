@@ -38,6 +38,7 @@
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
   },
+  "author": "DEV & TECH",
   "license": "MIT",
   "overrides": {
     "effect": "^3.22.6",

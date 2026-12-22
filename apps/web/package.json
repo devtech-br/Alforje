@@ -9,5 +9,6 @@
     "test": "vitest run --passWithNoTests",
     "test:unit": "vitest run --passWithNoTests"
   },
+  "author": "DEV & TECH",
   "license": "MIT"
 }

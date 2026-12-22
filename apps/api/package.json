@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit"
   },
+  "author": "DEV & TECH",
   "license": "MIT",
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

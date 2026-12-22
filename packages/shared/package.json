@@ -12,5 +12,6 @@
     "test": "vitest run",
     "test:unit": "vitest run"
   },
+  "author": "DEV & TECH",
   "license": "MIT"
 }
