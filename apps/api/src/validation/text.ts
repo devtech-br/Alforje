@@ -20,7 +20,10 @@ export function shortText({ label, missing, max }: ShortTextOptions) {
   );
 }
 
-/** Igual ao shortText, mas não aceita um texto vazio. */
+/**
+ * Igual ao shortText, mas precisa ter alguma letra ou número. Isso recusa o texto vazio e
+ * também o que só parece vazio, feito de caracteres invisíveis.
+ */
 export function requiredText(options: ShortTextOptions) {
-  return shortText(options).min(1, options.missing);
+  return shortText(options).regex(/[\p{L}\p{N}]/u, options.missing);
 }

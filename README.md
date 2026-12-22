@@ -100,7 +100,16 @@ curl -s http://localhost:3000/api/v1/me/addresses -H 'Authorization: Bearer COLE
 | `PUT /api/v1/me/addresses/:id`    | troca o endereço inteiro                     |
 | `DELETE /api/v1/me/addresses/:id` | apaga o endereço                             |
 
-Para criar ou trocar, mande `districtId`, `street` e `number`. O `complement` e o `isDefault` são opcionais.
+Para criar um endereço, copie o `id` de um bairro da lista e troque os dois textos em maiúsculas:
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/me/addresses \
+  -H 'Authorization: Bearer COLE_O_TOKEN_AQUI' \
+  -H 'Content-Type: application/json' \
+  -d '{"districtId":"COLE_O_ID_DO_BAIRRO","street":"Rua das Flores","number":"10"}'
+```
+
+O `complement` e o `isDefault` são opcionais. Para trocar, mande os mesmos campos, porque o endereço é substituído inteiro.
 
 Quem tem algum endereço tem sempre um padrão. O primeiro já nasce assim, `"isDefault": true` passa o padrão para outro, e apagar o padrão entrega a vez ao próximo da lista.
 

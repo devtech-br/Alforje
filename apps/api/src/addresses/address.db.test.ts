@@ -158,6 +158,7 @@ describe('POST /me/addresses', () => {
     ['bairro que não existe', { districtId: randomUUID() }, 'districtId'],
     ['sem rua', { street: undefined }, 'street'],
     ['rua só com espaços', { street: '   ' }, 'street'],
+    ['rua só com um caractere invisível', { street: '\u200B' }, 'street'],
     ['rua longa demais', { street: 'a'.repeat(121) }, 'street'],
     ['rua com caractere que o banco não aceita', { street: 'Rua\u0000' }, 'street'],
     ['sem número', { number: '' }, 'number'],
@@ -263,6 +264,17 @@ describe('DELETE /me/addresses/:id', () => {
     expect((await remove(id)).status).toBe(204);
     expect((await list()).body.addresses).toEqual([]);
   });
+});
+
+it('mantém um padrão só quando apagar e trocar chegam juntos', async () => {
+  const padrao = (await create(casa())).body.address;
+  const outro = (await create(casa({ number: '20' }))).body.address;
+  await create(casa({ number: '15' })); // o próximo da lista, se o padrão for apagado
+  await holdingUser(() => [
+    remove(padrao.id),
+    update(outro.id, casa({ number: '20', isDefault: true })),
+  ]);
+  expect(await defaultIds()).toEqual([outro.id]);
 });
 
 describe('endereço que não é da pessoa', () => {
