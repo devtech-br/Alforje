@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio, imagens, carrinho, pedidos e pagamento simulado. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio, imagens, carrinho, pedidos, pagamento simulado e entregas. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -274,6 +274,26 @@ curl -s -X POST http://localhost:3000/api/v1/orders/COLE_O_ID_DO_PEDIDO/payments
 A `Idempotency-Key` identifica a tentativa e evita cobrar duas vezes. Mandar a mesma chave de novo devolve a mesma tentativa, com o status 200 no lugar do 201. Para tentar de novo depois de uma recusa, use outra chave.
 
 Só existe uma tentativa valendo por vez: com uma pendente ou aprovada, a próxima recebe `PAYMENT_IN_PROGRESS`. As tentativas aparecem no `payments` de `GET /api/v1/orders/:id`.
+
+### Entregas
+
+Entre como `entregador01@example.com` e use o token dele. Quando a loja marca um pedido como pronto, ele aparece para os entregadores disponíveis:
+
+```bash
+curl -s http://localhost:3000/api/v1/courier/available-orders \
+  -H 'Authorization: Bearer COLE_O_TOKEN_AQUI'
+```
+
+| Rota                                                 | O que faz                                                                   |
+| ---------------------------------------------------- | --------------------------------------------------------------------------- |
+| `PUT /api/v1/courier/availability`                   | fica disponível ou não: `{"isAvailable":true}`                              |
+| `GET /api/v1/courier/available-orders`               | mostra se você está disponível, a sua entrega de agora e os pedidos prontos |
+| `POST /api/v1/courier/deliveries/:orderId/accept`    | aceita a entrega                                                            |
+| `POST /api/v1/courier/deliveries/:orderId/picked-up` | "retirei": o pedido vira `A_CAMINHO`                                        |
+| `POST /api/v1/courier/deliveries/:orderId/advance`   | simula o caminho: cada chamada anda 25%, até 100%                           |
+| `POST /api/v1/courier/deliveries/:orderId/delivered` | "entreguei": o pedido vira `ENTREGUE`                                       |
+
+Cada entregador leva um pedido por vez. Se dois aceitarem o mesmo pedido, o primeiro fica com ele, e o outro recebe `DELIVERY_ALREADY_TAKEN`. O endereço completo do cliente só aparece depois do aceite: antes, vem só o bairro.
 
 ### Começar de novo
 

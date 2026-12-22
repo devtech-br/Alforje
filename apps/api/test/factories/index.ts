@@ -163,3 +163,23 @@ export async function createPayment(
     },
   });
 }
+
+/** Um entregador, já disponível para aceitar entregas. */
+export async function createCourier(
+  prisma: PrismaClient,
+  data: Partial<Prisma.UserUncheckedCreateInput> = {},
+) {
+  const courier = await createUser(prisma, { role: 'COURIER', ...data });
+  await prisma.courierStatus.create({ data: { courierId: courier.id, isAvailable: true } });
+  return courier;
+}
+
+/** Um pedido pronto na loja, esperando um entregador. */
+export async function createReadyOrder(
+  prisma: PrismaClient,
+  data: Partial<Prisma.OrderUncheckedCreateInput> = {},
+) {
+  const order = await createOrder(prisma, { status: 'PRONTO', ...data });
+  await prisma.delivery.create({ data: { orderId: order.id } });
+  return order;
+}

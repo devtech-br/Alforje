@@ -26,6 +26,9 @@ Os erros da API saem no mesmo formato:
 | 409    | `CART_FROM_ANOTHER_STORE`   | o cliente tentou juntar itens de duas lojas no carrinho                                    |
 | 409    | `CART_FULL`                 | o carrinho já tem 50 itens diferentes                                                      |
 | 409    | `CART_ITEMS_UNAVAILABLE`    | algum item do carrinho ficou indisponível; ver o carrinho tira o item, e aí dá para fechar |
+| 409    | `COURIER_BUSY`              | o entregador já tem uma entrega em andamento                                               |
+| 409    | `COURIER_UNAVAILABLE`       | o entregador tentou aceitar uma entrega sem estar disponível                               |
+| 409    | `DELIVERY_ALREADY_TAKEN`    | outro entregador aceitou o pedido primeiro                                                 |
 | 409    | `EMAIL_ALREADY_USED`        | já existe uma conta com o e-mail do cadastro                                               |
 | 409    | `IDEMPOTENCY_KEY_REUSED`    | a `Idempotency-Key` já foi usada em outro pedido ou com outro `scenario`                   |
 | 409    | `INVALID_STATUS_TRANSITION` | o pedido não está no status que a ação exige, como aceitar um pedido cancelado             |

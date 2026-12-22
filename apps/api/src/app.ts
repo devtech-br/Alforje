@@ -5,6 +5,7 @@ import { addressRoutes } from './addresses/address.routes.ts';
 import { authRoutes } from './auth/auth.routes.ts';
 import { cartRoutes } from './cart/cart.routes.ts';
 import type { PrismaClient } from './db/prisma.ts';
+import { deliveryRoutes } from './deliveries/delivery.routes.ts';
 import { districtRoutes } from './districts/district.routes.ts';
 import { errorHandler, notFoundHandler } from './errors/error-handler.ts';
 import { healthRoutes } from './health/health.routes.ts';
@@ -62,6 +63,7 @@ export function createApp({
   app.use('/api/v1', orderRoutes({ prisma, jwtSecret }));
   app.use('/api/v1', paymentRoutes({ prisma, jwtSecret }));
   app.use('/api/v1', storeOrderRoutes({ prisma, jwtSecret }));
+  app.use('/api/v1', deliveryRoutes({ prisma, jwtSecret }));
 
   // Sempre por último: rota que não existe e tratamento de erros.
   app.use(notFoundHandler);
