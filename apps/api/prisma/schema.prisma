@@ -1,0 +1,429 @@
+// O desenho do banco do Alforje. A partir deste arquivo, o Prisma gera:
+//   1. as migrações (o SQL que cria as tabelas), na pasta migrations/;
+//   2. o código com tipos que a API usa para falar com o banco, em src/generated/.
+//
+// No código, os nomes seguem o padrão do TypeScript (createdAt). No banco, seguem o
+// padrão do SQL (created_at). O @map e o @@map fazem essa tradução.
+//
+// Algumas regras o Prisma não sabe escrever (ex.: "a nota vai de 1 a 5"). Elas estão em
+// SQL, na migração "regras_do_banco".
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  // O Node roda os arquivos .ts direto, então os imports precisam terminar em ".ts".
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Pessoas e acesso ----------
+
+enum Role {
+  CUSTOMER
+  STORE_OWNER
+  COURIER
+  ADMIN
+
+  @@map("role")
+}
+
+enum UserStatus {
+  ATIVO
+  BLOQUEADO
+
+  @@map("user_status")
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  name         String     @db.VarChar(120)
+  // Sempre em minúsculas: Ana@x.com e ana@x.com são a mesma pessoa.
+  email        String     @unique @db.VarChar(254)
+  // Nunca a senha, só o hash dela.
+  passwordHash String     @map("password_hash")
+  role         Role       @default(CUSTOMER)
+  status       UserStatus @default(ATIVO)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordReset[]
+  addresses      Address[]
+  store          Store?
+  cart           Cart?
+  orders         Order[]
+  statusEvents   OrderStatusEvent[]
+  courierStatus  CourierStatus?
+  deliveries     Delivery[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  // Cada token só vale uma vez. Aqui fica qual token entrou no lugar deste.
+  replacedById String?   @unique @map("replaced_by_id") @db.Uuid
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedBy RefreshToken? @relation("TokenReplacement", fields: [replacedById], references: [id])
+  replaces   RefreshToken? @relation("TokenReplacement")
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model PasswordReset {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
+}
+
+// ---------- Cidade ----------
+
+// Bairros da cidade fictícia. x e y são quilômetros num mapa inventado de 12 x 12 km.
+model District {
+  id   String @id @default(uuid()) @db.Uuid
+  name String @unique @db.VarChar(80)
+  x    Float
+  y    Float
+
+  addresses Address[]
+  stores    Store[]
+
+  @@map("districts")
+}
+
+model Address {
+  id         String  @id @default(uuid()) @db.Uuid
+  userId     String  @map("user_id") @db.Uuid
+  districtId String  @map("district_id") @db.Uuid
+  street     String  @db.VarChar(120)
+  number     String  @db.VarChar(20)
+  complement String? @db.VarChar(80)
+  x          Float
+  y          Float
+  isDefault  Boolean @default(false) @map("is_default")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  district District @relation(fields: [districtId], references: [id])
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+// ---------- Lojas e cardápio ----------
+
+enum StoreStatus {
+  PENDENTE
+  ATIVA
+  BLOQUEADA
+
+  @@map("store_status")
+}
+
+enum StoreCategory {
+  BRASILEIRA
+  CHURRASCO
+  DOCES
+  JAPONESA
+  LANCHES
+  MASSAS
+  PADARIA
+  PASTEL
+  PIZZA
+  SAUDAVEL
+
+  @@map("store_category")
+}
+
+model Store {
+  id               String        @id @default(uuid()) @db.Uuid
+  ownerId          String        @unique @map("owner_id") @db.Uuid
+  name             String        @db.VarChar(80)
+  // O nome usado no endereço da página: "Pastel do Zé" vira "pastel-do-ze".
+  slug             String        @unique @db.VarChar(100)
+  category         StoreCategory
+  logoPath         String?       @map("logo_path")
+  districtId       String        @map("district_id") @db.Uuid
+  street           String        @db.VarChar(120)
+  number           String        @db.VarChar(20)
+  x                Float
+  y                Float
+  deliveryRadiusKm Int           @map("delivery_radius_km")
+  minOrderCents    Int           @map("min_order_cents")
+  avgPrepMinutes   Int           @map("avg_prep_minutes")
+  status           StoreStatus   @default(PENDENTE)
+  // Guardados prontos para a lista de lojas não refazer a conta a cada visita.
+  // Mudam junto com cada avaliação nova, na mesma transação.
+  ratingAvg        Float         @default(0) @map("rating_avg")
+  ratingCount      Int           @default(0) @map("rating_count")
+
+  owner          User           @relation(fields: [ownerId], references: [id])
+  district       District       @relation(fields: [districtId], references: [id])
+  openingHours   OpeningHour[]
+  menuCategories MenuCategory[]
+  carts          Cart[]
+  orders         Order[]
+
+  @@map("stores")
+}
+
+model OpeningHour {
+  id       String @id @default(uuid()) @db.Uuid
+  storeId  String @map("store_id") @db.Uuid
+  // 0 = domingo, 6 = sábado (o mesmo número que o JavaScript usa).
+  weekday  Int
+  // "HH:MM", no horário de Brasília. Se fecha antes de abrir (18:00 às 02:00),
+  // o horário passa da meia-noite.
+  opensAt  String @map("opens_at") @db.Char(5)
+  closesAt String @map("closes_at") @db.Char(5)
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, weekday, opensAt])
+  @@map("opening_hours")
+}
+
+model MenuCategory {
+  id       String @id @default(uuid()) @db.Uuid
+  storeId  String @map("store_id") @db.Uuid
+  name     String @db.VarChar(60)
+  position Int    @default(0)
+
+  store Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items MenuItem[]
+
+  @@unique([storeId, name])
+  @@map("menu_categories")
+}
+
+model MenuItem {
+  id             String  @id @default(uuid()) @db.Uuid
+  menuCategoryId String  @map("menu_category_id") @db.Uuid
+  name           String  @db.VarChar(80)
+  description    String  @default("") @db.VarChar(300)
+  // Dinheiro sempre em centavos, como número inteiro.
+  priceCents     Int     @map("price_cents")
+  photoPath      String? @map("photo_path")
+  isAvailable    Boolean @default(true) @map("is_available")
+
+  menuCategory MenuCategory @relation(fields: [menuCategoryId], references: [id], onDelete: Cascade)
+  cartItems    CartItem[]
+
+  @@index([menuCategoryId])
+  @@map("menu_items")
+}
+
+// ---------- Carrinho ----------
+
+// Um carrinho por cliente, sempre de uma única loja.
+model Cart {
+  id         String @id @default(uuid()) @db.Uuid
+  customerId String @unique @map("customer_id") @db.Uuid
+  storeId    String @map("store_id") @db.Uuid
+
+  customer User       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  store    Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items    CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id         String  @id @default(uuid()) @db.Uuid
+  cartId     String  @map("cart_id") @db.Uuid
+  menuItemId String  @map("menu_item_id") @db.Uuid
+  quantity   Int
+  note       String? @db.VarChar(140)
+
+  cart     Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  menuItem MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, menuItemId])
+  @@map("cart_items")
+}
+
+// ---------- Pedido ----------
+
+enum OrderStatus {
+  CRIADO
+  PAGO
+  ACEITO
+  EM_PREPARO
+  PRONTO
+  A_CAMINHO
+  ENTREGUE
+  CANCELADO
+
+  @@map("order_status")
+}
+
+model Order {
+  id               String      @id @default(uuid()) @db.Uuid
+  // Código curto, para a pessoa ditar no balcão. O id é longo demais para isso.
+  code             String      @unique @db.VarChar(12)
+  customerId       String      @map("customer_id") @db.Uuid
+  storeId          String      @map("store_id") @db.Uuid
+  // Cópia do endereço no momento da compra: se o cliente mudar o endereço depois,
+  // o pedido antigo continua mostrando para onde ele foi de verdade.
+  addressSnapshot  Json        @map("address_snapshot")
+  status           OrderStatus @default(CRIADO)
+  subtotalCents    Int         @map("subtotal_cents")
+  deliveryFeeCents Int         @map("delivery_fee_cents")
+  totalCents       Int         @map("total_cents")
+  etaMinutes       Int         @map("eta_minutes")
+  cancelReason     String?     @map("cancel_reason") @db.VarChar(200)
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  customer     User               @relation(fields: [customerId], references: [id])
+  store        Store              @relation(fields: [storeId], references: [id])
+  items        OrderItem[]
+  statusEvents OrderStatusEvent[]
+  payments     Payment[]
+  delivery     Delivery?
+  review       Review?
+
+  // "Meus pedidos" e o quadro da loja: sempre de alguém, do mais novo para o mais antigo.
+  @@index([customerId, createdAt])
+  @@index([storeId, createdAt])
+  @@map("orders")
+}
+
+// Nome e preço são cópias: o cardápio pode mudar, o pedido feito não.
+model OrderItem {
+  id             String  @id @default(uuid()) @db.Uuid
+  orderId        String  @map("order_id") @db.Uuid
+  nameSnapshot   String  @map("name_snapshot") @db.VarChar(80)
+  unitPriceCents Int     @map("unit_price_cents")
+  quantity       Int
+  note           String? @db.VarChar(140)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+// O histórico do pedido: uma linha para cada mudança de status.
+model OrderStatusEvent {
+  id      String       @id @default(uuid()) @db.Uuid
+  orderId String       @map("order_id") @db.Uuid
+  // Vazio no primeiro evento: antes dele o pedido não existia.
+  from    OrderStatus? @map("from_status")
+  to      OrderStatus  @map("to_status")
+  // Vazio quando foi o sistema, e não uma pessoa.
+  actorId String?      @map("actor_id") @db.Uuid
+  at      DateTime     @default(now()) @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([orderId, at])
+  @@map("order_status_events")
+}
+
+// ---------- Pagamento simulado ----------
+
+enum PaymentStatus {
+  PENDENTE
+  APROVADO
+  RECUSADO
+  ERRO
+  ESTORNADO
+
+  @@map("payment_status")
+}
+
+// O botão que o cliente escolheu na tela. Nenhum pagamento é real.
+enum PaymentScenario {
+  APROVAR
+  RECUSAR
+  DEMORAR
+  ERRO
+
+  @@map("payment_scenario")
+}
+
+// Uma linha por tentativa: se a primeira for recusada, a segunda é outra linha.
+model Payment {
+  id             String          @id @default(uuid()) @db.Uuid
+  orderId        String          @map("order_id") @db.Uuid
+  status         PaymentStatus   @default(PENDENTE)
+  scenario       PaymentScenario
+  // Impede que dois cliques seguidos no botão cobrem duas vezes.
+  idempotencyKey String          @unique @map("idempotency_key") @db.VarChar(100)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  settledAt      DateTime?       @map("settled_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+// ---------- Entrega ----------
+
+enum DeliveryStatus {
+  AGUARDANDO_ENTREGADOR
+  ACEITA
+  RETIRADA
+  ENTREGUE
+
+  @@map("delivery_status")
+}
+
+model Delivery {
+  id        String         @id @default(uuid()) @db.Uuid
+  orderId   String         @unique @map("order_id") @db.Uuid
+  courierId String?        @map("courier_id") @db.Uuid
+  status    DeliveryStatus @default(AGUARDANDO_ENTREGADOR)
+  // De 0 a 100: quanto do trajeto já foi feito.
+  progress  Int            @default(0)
+
+  order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courier User? @relation(fields: [courierId], references: [id])
+
+  @@index([courierId])
+  @@map("deliveries")
+}
+
+model CourierStatus {
+  courierId   String  @id @map("courier_id") @db.Uuid
+  isAvailable Boolean @default(false) @map("is_available")
+
+  courier User @relation(fields: [courierId], references: [id], onDelete: Cascade)
+
+  @@map("courier_statuses")
+}
+
+// ---------- Avaliação ----------
+
+model Review {
+  id             String   @id @default(uuid()) @db.Uuid
+  // Único: cada pedido só pode ser avaliado uma vez.
+  orderId        String   @unique @map("order_id") @db.Uuid
+  storeRating    Int      @map("store_rating")
+  deliveryRating Int      @map("delivery_rating")
+  comment        String?  @db.VarChar(500)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}

@@ -9,7 +9,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig([
   // Pastas geradas automaticamente: não faz sentido analisar.
-  globalIgnores(['**/node_modules/', '**/dist/', '**/coverage/']),
+  globalIgnores(['**/node_modules/', '**/dist/', '**/coverage/', '**/generated/']),
 
   js.configs.recommended,
   tseslint.configs.recommended,

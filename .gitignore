@@ -155,3 +155,6 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Código gerado pelo Prisma a partir do schema.prisma (npm run db:generate)
+apps/api/src/generated/
