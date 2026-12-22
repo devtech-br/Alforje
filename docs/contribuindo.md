@@ -67,8 +67,9 @@ Essas versões são geradas pelo script `infra/scripts/snapshot.sh`, a partir do
 
 1. Mude o `apps/api/prisma/schema.prisma`.
 2. Crie a migração, com um nome que diga o que mudou: `npm run db:migrate:new --workspace @alforje/api -- --name adiciona_telefone`.
-3. Leia o SQL criado em `apps/api/prisma/migrations/` antes de continuar. É ele que vai rodar no banco dos outros.
-4. Nunca mude uma migração que já está no `main`: crie outra.
+3. Atualize o código que a API usa: `npm run db:generate`. Sem isso, o TypeScript não conhece o campo novo.
+4. Leia o SQL criado em `apps/api/prisma/migrations/` antes de continuar. É ele que vai rodar no banco dos outros.
+5. Nunca mude uma migração que já está no `main`: crie outra.
 
 ## Antes de abrir um pull request
 

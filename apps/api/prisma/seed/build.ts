@@ -13,24 +13,84 @@ const SEED_PASSWORD_HASH = '$2b$10$6AhTvRjtA8uW.KsKvH9Z1.odK4I3x6p1sTE7.gO0lCWRh
 
 const HOUR_MS = 60 * 60_000;
 const DAY_MS = 24 * HOUR_MS;
-const ORDER_COUNT = 240;
+const WEEK_MS = 7 * DAY_MS;
+const FINISH_MS = 3 * HOUR_MS; // folga para todo pedido terminar
+const HISTORY_COUNT = 240;
 const HISTORY_DAYS = 45;
+const TODAY_COUNT = 20;
+// O histórico é sorteado como se terminasse neste domingo, à meia-noite de Brasília. Depois,
+// anda para a frente em semanas inteiras. Assim, a segunda-feira continua segunda-feira, e
+// os pedidos e as notas são os mesmos para todo mundo: só as datas mudam.
+const HISTORY_END = new Date('2026-12-06T03:00:00Z');
 
 type Role = 'CUSTOMER' | 'STORE_OWNER' | 'COURIER' | 'ADMIN';
 
-/** "now" é a hora em que o seed roda: o histórico de pedidos termina pouco antes dela. */
+/** "now" é a hora em que o seed roda. */
 export function buildSeedData(now: Date) {
   const city = buildCity(now);
-  const buildOrders = createOrderBuilder(city, {
-    // Uma sequência só para os pedidos: assim, o resto da cidade não muda com a data.
+  const usedCodes = new Set<string>();
+
+  // Cada parte tem a sua sequência de sorteio: assim, uma não muda a outra.
+  const history = createOrderBuilder(city, {
     random: createRandom(2),
     days: HISTORY_DAYS,
-    // Três horas de folga: dá tempo de todo pedido terminar antes de "agora".
-    latest: new Date(now.getTime() - 3 * HOUR_MS),
-    reviewsUntil: now,
+    latest: new Date(HISTORY_END.getTime() - FINISH_MS),
+    reviewsUntil: HISTORY_END,
+    usedCodes,
+  })(HISTORY_COUNT);
+
+  // Pedidos de hoje, ainda sem avaliação, para o resumo do dia da loja. São até 20: quanto
+  // mais cedo o seed roda, menos pedidos já tiveram tempo de terminar.
+  const today = createOrderBuilder(city, {
+    random: createRandom(4),
+    days: 0,
+    latest: new Date(now.getTime() - FINISH_MS),
+    usedCodes,
   });
-  const history = buildOrders(ORDER_COUNT);
-  return { ...city, ...history, stores: withRatings(city.stores, history) };
+  const startOfToday = startOfDayInBrasilia(now);
+  const todayIsPossible = now.getTime() - FINISH_MS >= startOfToday.getTime();
+
+  const weeks = Math.floor((startOfToday.getTime() - HISTORY_END.getTime()) / WEEK_MS);
+  return {
+    ...city,
+    stores: withRatings(city.stores, history),
+    ...joinHistories(
+      shiftDates(history, weeks * WEEK_MS),
+      today(todayIsPossible ? TODAY_COUNT : 0),
+    ),
+  };
+}
+
+function startOfDayInBrasilia(moment: Date): Date {
+  const day = new Date(moment.getTime() - 3 * HOUR_MS); // Brasília está 3 horas atrás do UTC
+  day.setUTCHours(0, 0, 0, 0);
+  return new Date(day.getTime() + 3 * HOUR_MS);
+}
+
+function shiftDates(history: OrderHistory, byMs: number): OrderHistory {
+  const shift = (date: Date) => new Date(date.getTime() + byMs);
+  return {
+    ...history,
+    orders: history.orders.map((one) => ({ ...one, createdAt: shift(one.createdAt) })),
+    statusEvents: history.statusEvents.map((one) => ({ ...one, at: shift(one.at) })),
+    payments: history.payments.map((one) => ({
+      ...one,
+      createdAt: shift(one.createdAt),
+      settledAt: shift(one.settledAt),
+    })),
+    reviews: history.reviews.map((one) => ({ ...one, createdAt: shift(one.createdAt) })),
+  };
+}
+
+function joinHistories(a: OrderHistory, b: OrderHistory): OrderHistory {
+  return {
+    orders: [...a.orders, ...b.orders],
+    orderItems: [...a.orderItems, ...b.orderItems],
+    statusEvents: [...a.statusEvents, ...b.statusEvents],
+    payments: [...a.payments, ...b.payments],
+    deliveries: [...a.deliveries, ...b.deliveries],
+    reviews: [...a.reviews, ...b.reviews],
+  };
 }
 
 export type SeedData = ReturnType<typeof buildSeedData>;

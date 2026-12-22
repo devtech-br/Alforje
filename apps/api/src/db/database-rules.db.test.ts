@@ -2,6 +2,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { clearDatabase, openTestDatabase } from '../../test/database.ts';
 import {
+  createMenuCategory,
   createMenuItem,
   createOrder,
   createStore,
@@ -62,7 +63,8 @@ describe('carrinho', () => {
   async function poeNoCarrinho(quantity: number) {
     const loja = await createStore(prisma);
     const cliente = await createUser(prisma);
-    const item = await createMenuItem(prisma);
+    const categoria = await createMenuCategory(prisma, { storeId: loja.id });
+    const item = await createMenuItem(prisma, { menuCategoryId: categoria.id });
     return prisma.cart.create({
       data: {
         customerId: cliente.id,
@@ -106,6 +108,37 @@ describe('pedido', () => {
       'orders_amounts_not_negative',
       createOrder(prisma, { subtotalCents: 1500, deliveryFeeCents: -500, totalCents: 1000 }),
     ));
+});
+
+describe('o que não pode se repetir', () => {
+  const REPETIDO = 'Unique constraint failed';
+
+  it('e-mail de pessoa', async () => {
+    await createUser(prisma, { email: 'ana@example.com' });
+    await recusa(REPETIDO, createUser(prisma, { email: 'ana@example.com' }));
+  });
+  it('chave de pagamento, que evita cobrar o mesmo clique duas vezes', async () => {
+    const pedido = await createOrder(prisma);
+    const paga = () =>
+      prisma.payment.create({
+        data: { orderId: pedido.id, scenario: 'APROVAR', idempotencyKey: 'clique-1' },
+      });
+    await paga();
+    await recusa(REPETIDO, paga());
+  });
+  it('avaliação do mesmo pedido', async () => {
+    const pedido = await createOrder(prisma);
+    const avalia = () =>
+      prisma.review.create({ data: { orderId: pedido.id, storeRating: 5, deliveryRating: 5 } });
+    await avalia();
+    await recusa(REPETIDO, avalia());
+  });
+});
+
+it('não deixa apagar loja nem cliente que têm pedidos', async () => {
+  const pedido = await createOrder(prisma);
+  await recusa('Foreign key', prisma.store.delete({ where: { id: pedido.storeId } }));
+  await recusa('Foreign key', prisma.user.delete({ where: { id: pedido.customerId } }));
 });
 
 describe('entrega', () => {

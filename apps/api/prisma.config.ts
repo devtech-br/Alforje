@@ -4,6 +4,10 @@ import { loadEnvFile } from './src/config/load-env-file.ts';
 
 loadEnvFile();
 
+// O Prisma sugere instalar a versão mais nova, mas o Alforje usa uma versão fixa: na outra,
+// os comandos e o código mudam.
+process.env['PRISMA_HIDE_UPDATE_MESSAGE'] = '1';
+
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: { path: 'prisma/migrations' },

@@ -52,10 +52,12 @@ export async function fillDatabase(
   const firstId = createRandom(FILL_SEED).uuid();
   if (await prisma.order.findUnique({ where: { id: firstId } })) return 'already-filled';
 
+  const existing = await prisma.order.findMany({ select: { code: true } });
   const buildOrders = createOrderBuilder(city, {
     random: createRandom(FILL_SEED),
     days: 3 * 365,
     latest: new Date(oldest.createdAt.getTime() - DAY_MS),
+    usedCodes: new Set(existing.map(({ code }) => code)),
   });
   await prisma.$transaction(
     async (tx) => {

@@ -17,39 +17,43 @@ const DAY_MS = 24 * HOUR_MS;
 // Brasília está sempre 3 horas atrás do UTC (o Brasil não tem mais horário de verão).
 const BRASILIA_OFFSET_MS = 3 * HOUR_MS;
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem I, O, 0 e 1, que confundem
+const MAX_ATTEMPTS = 2_000;
 const SLOT_MS = 15 * MINUTE_MS;
 
 type Options = {
   random: Random;
-  /** Os pedidos são feitos em algum momento destes últimos dias... */
+  /** Os pedidos são feitos no dia do "latest" ou em até tantos dias antes dele... */
   days: number;
   /** ...e nunca depois desta hora. */
   latest: Date;
   /** Nenhuma avaliação é feita depois desta hora. Sem ela, os pedidos não são avaliados. */
   reviewsUntil?: Date;
+  /** Códigos que já existem e não podem se repetir. */
+  usedCodes: Set<string>;
 };
 
 /**
- * Prepara a criação de pedidos e devolve uma função que cria quantos você pedir. Dá para
- * chamá-la várias vezes: ela lembra os códigos já usados e a agenda dos entregadores.
+ * Prepara a criação de pedidos e devolve uma função que cria até quantos você pedir. Dá para
+ * chamá-la várias vezes: ela lembra a agenda dos entregadores.
  */
 export function createOrderBuilder(city: City, options: Options) {
-  const { random } = options;
+  const { random, usedCodes } = options;
   const tools = { random, schedule: createCourierSchedule(city, random), options };
-  const usedCodes = new Set<string>();
 
   function buildOne() {
     const id = random.uuid();
-    // Se o sorteio der um pedido impossível (loja fechada, longe demais), tenta outro.
-    for (;;) {
+    // Se o sorteio der um pedido impossível (loja fechada, longe demais), tenta outro. Desiste
+    // depois de muitas tentativas: à meia-noite, por exemplo, não há pedido possível para hoje.
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       const draft = tryToBuildOrder(id, city, tools);
       if (!draft) continue;
       return { ...draft, order: { ...draft.order, code: newCode(random, usedCodes) } };
     }
+    return null;
   }
 
   return function buildOrders(count: number) {
-    const drafts = Array.from({ length: count }, buildOne);
+    const drafts = Array.from({ length: count }, buildOne).filter((draft) => draft !== null);
     return {
       orders: drafts.map((draft) => draft.order),
       orderItems: drafts.flatMap((draft) => draft.items),

@@ -42,7 +42,9 @@ Para conferir:
 
 ### A cidade de exemplo
 
-O Alforje acontece em **Ribeirão dos Pastéis**, uma cidade inventada. O `npm run db:seed` cria 12 bairros, 20 lojas, 300 itens de cardápio, 50 clientes, 10 entregadores e um histórico de 240 pedidos. Os bairros, as pessoas, as lojas e os cardápios são sempre os mesmos, em qualquer computador. Só o histórico acompanha a data em que você roda o comando.
+O Alforje acontece em **Ribeirão dos Pastéis**, uma cidade inventada. O `npm run db:seed` cria 12 bairros, 20 lojas, 300 itens de cardápio, 50 clientes, 10 entregadores e um histórico de 240 pedidos. Tudo isso é sempre igual, em qualquer computador: só as datas dos pedidos acompanham o dia em que você roda o comando.
+
+Além do histórico, entram até 20 pedidos de hoje. Se você rodar o comando de madrugada ou de manhã cedo, pode não haver nenhum, porque as lojas ainda não entregaram nada.
 
 Todas as contas usam a senha `alforje123`:
 

@@ -32,6 +32,27 @@ describe('cidade', () => {
     expect(outra.users.map(({ id }) => id)).toEqual(users.map(({ id }) => id));
   });
 
+  it('conta a mesma história em qualquer hora e em qualquer dia', () => {
+    // Sem as datas e sem os pedidos de hoje, que dependem da hora, tem que sobrar o mesmo.
+    const historia = (now: string) => {
+      const cidade = buildSeedData(new Date(now));
+      return {
+        lojas: cidade.stores.map(({ name, ratingAvg, ratingCount }) => [
+          name,
+          ratingAvg,
+          ratingCount,
+        ]),
+        pedidos: cidade.orders
+          .slice(0, 240)
+          .map(({ code, status, totalCents }) => [code, status, totalCents]),
+      };
+    };
+    const base = historia('2027-02-03T12:00:00Z'); // 9h em Brasília
+    expect(historia('2027-02-03T23:00:00Z')).toEqual(base);
+    expect(historia('2027-02-04T03:01:00Z')).toEqual(base); // virou o dia
+    expect(historia('2027-07-21T15:00:00Z')).toEqual(base);
+  });
+
   it('tem a quantidade combinada de cada coisa', () => {
     expect(districts).toHaveLength(12);
     expect(doPapel('CUSTOMER')).toHaveLength(50);
@@ -104,8 +125,21 @@ describe('lojas', () => {
 
 describe('pedidos', () => {
   it('só trazem pedidos que já terminaram, e dos dois jeitos', () => {
-    expect(orders).toHaveLength(240);
+    expect(orders.length).toBeGreaterThanOrEqual(240);
     expect(new Set(orders.map(({ status }) => status))).toEqual(new Set(['ENTREGUE', 'CANCELADO']));
+  });
+
+  it('têm alguns de hoje, para o resumo do dia não começar vazio', () => {
+    const inicioDeHoje = new Date('2027-01-31T03:00:00Z'); // meia-noite em Brasília
+    const deHoje = (now: string) =>
+      buildSeedData(new Date(now)).orders.filter(({ createdAt }) => createdAt >= inicioDeHoje);
+    expect(deHoje('2027-02-01T02:00:00Z')).toHaveLength(20); // 23h
+    // Logo depois da meia-noite, nenhum pedido de hoje teria tido tempo de terminar.
+    expect(deHoje('2027-01-31T03:05:00Z')).toHaveLength(0);
+  });
+
+  it('têm códigos que não se repetem', () => {
+    expect(new Set(orders.map(({ code }) => code)).size).toBe(orders.length);
   });
 
   it('têm a conta certa', () => {
