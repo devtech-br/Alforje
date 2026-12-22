@@ -121,7 +121,7 @@ describe('GET /stores', () => {
       expect(names(await list({ search: 'coxinha' }))).toEqual([]);
     });
 
-    it.each(['%', '_', '\\', "'"])('trata %j como um texto comum', async (search) => {
+    it.each(['%', '_', '\\', "'", '％', '＿'])('trata %j como um texto comum', async (search) => {
       await createStore(prisma, { name: 'Loja Comum' });
       await createStore(prisma, { name: `Loja ${search} Especial` });
       expect(names(await list({ search }))).toEqual([`Loja ${search} Especial`]);

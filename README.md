@@ -157,7 +157,9 @@ O lojista cuida da própria loja com estas rotas. Entre como `lojista01@example.
 | `PUT /api/v1/my-store/menu/items/:id`         | troca o item inteiro                        |
 | `DELETE /api/v1/my-store/menu/items/:id`      | apaga o item                                |
 
-Os horários são de Brasília. `weekday` vai de 0 (domingo) a 6 (sábado), e um turno pode passar da meia-noite: `{"weekday":5,"opensAt":"18:00","closesAt":"02:00"}` abre na sexta e fecha no sábado.
+Os horários são de Brasília. `weekday` vai de 0 (domingo) a 6 (sábado), e um turno pode passar da meia-noite: `{"weekday":5,"opensAt":"18:00","closesAt":"02:00"}` abre na sexta e fecha no sábado. Para uma loja que nunca fecha, use dois turnos por dia: das 00:00 às 12:00 e das 12:00 às 00:00.
+
+Ao trocar um item, mande todos os campos. Sem o `isAvailable`, ele volta a ficar disponível, e sem a `description`, fica sem descrição.
 
 ### Começar de novo
 

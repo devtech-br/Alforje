@@ -48,6 +48,17 @@ describe('isOpenAt', () => {
     expect(isOpenAt(turnos, brasilia('2027-01-16T00:00:00'))).toBe(false);
   });
 
+  it('fica aberta sem parar com dois turnos por dia, um emendado no outro', () => {
+    const turnos = [0, 1, 2, 3, 4, 5, 6].flatMap((dia) => [
+      turno(dia, '00:00', '12:00'),
+      turno(dia, '12:00', '00:00'),
+    ]);
+    expect(hasOverlap(turnos)).toBe(false);
+    for (const hora of ['00:00', '11:59', '12:00', '23:59']) {
+      expect(isOpenAt(turnos, brasilia(`2027-01-16T${hora}:00`))).toBe(true);
+    }
+  });
+
   it('usa o horário de Brasília, e não o do servidor', () => {
     // Em UTC já é sábado, 01:00. Em Brasília ainda é sexta, 22:00.
     expect(isOpenAt([turno(SEXTA, '18:00', '23:00')], new Date('2027-01-16T01:00:00Z'))).toBe(true);

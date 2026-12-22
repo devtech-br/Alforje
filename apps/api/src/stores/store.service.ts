@@ -110,22 +110,22 @@ export async function listStores(prisma: PrismaClient, options: ListOptions) {
 /**
  * As lojas com o texto no nome ou no nome de um prato disponível. O unaccent tira os
  * acentos e o lower deixa em minúsculas, dos dois lados: "acai" acha "Açaí".
+ * O strpos diz em que posição um texto aparece dentro do outro, e 0 quer dizer que não
+ * aparece. O LIKE também serviria, mas nele "%" e "_" são coringas, e aqui são texto comum.
  * Os valores entre ${} vão separados do SQL, então não há risco de SQL injection.
  */
 async function searchStoreIds(prisma: PrismaClient, search: string): Promise<string[]> {
-  // No LIKE, "%" e "_" são coringas. Com a barra na frente, viram texto comum.
-  const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
   const rows = await prisma.$queryRaw<{ id: string }[]>`
     SELECT s.id
     FROM stores s
-    WHERE lower(unaccent(s.name)) LIKE lower(unaccent(${pattern}))
+    WHERE strpos(lower(unaccent(s.name)), lower(unaccent(${search}))) > 0
        OR EXISTS (
          SELECT 1
          FROM menu_categories c
          JOIN menu_items i ON i.menu_category_id = c.id
          WHERE c.store_id = s.id
            AND i.is_available
-           AND lower(unaccent(i.name)) LIKE lower(unaccent(${pattern}))
+           AND strpos(lower(unaccent(i.name)), lower(unaccent(${search}))) > 0
        )`;
   return rows.map(({ id }) => id);
 }
