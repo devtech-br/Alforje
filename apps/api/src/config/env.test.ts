@@ -31,3 +31,8 @@ it('não mostra o valor errado, que pode ser um segredo', () => {
   expect(mensagem).toContain('PORT');
   expect(mensagem).not.toContain('minha-senha-secreta');
 });
+
+it('recusa HOST vazio, que abriria a API para toda a rede', () => {
+  expect(() => readEnv({ DATABASE_URL, HOST: '' })).toThrow(/HOST/);
+  expect(() => readEnv({ DATABASE_URL, HOST: '  ' })).toThrow(/HOST/);
+});
