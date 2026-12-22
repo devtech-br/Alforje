@@ -21,6 +21,8 @@ const envSchema = databaseEnvSchema
     JWT_SECRET: z.string().min(32),
     // Só desligue no seu computador, onde o site não usa HTTPS.
     COOKIE_SECURE: z.stringbool({ truthy: ['true'], falsy: ['false'] }).default(true),
+    // A pasta das imagens enviadas. Sem "/" no começo, fica dentro de apps/api.
+    UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
   })
   .refine((env) => !env.COOKIE_SECURE || !env.JWT_SECRET.startsWith(EXAMPLE_SECRET_PREFIX), {
     path: ['JWT_SECRET'],

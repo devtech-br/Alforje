@@ -13,7 +13,12 @@ it('usa os valores padrão quando só o obrigatório foi informado', () => {
     HOST: '127.0.0.1',
     PORT: 3000,
     LOG_LEVEL: 'info',
+    UPLOAD_DIR: 'uploads',
   });
+});
+
+it('recusa uma pasta de imagens vazia', () => {
+  expect(() => readEnv({ ...MINIMO, UPLOAD_DIR: ' ' })).toThrow(/UPLOAD_DIR/);
 });
 
 it('converte a porta para número', () => {

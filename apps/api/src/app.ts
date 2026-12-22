@@ -7,6 +7,8 @@ import type { PrismaClient } from './db/prisma.ts';
 import { districtRoutes } from './districts/district.routes.ts';
 import { errorHandler, notFoundHandler } from './errors/error-handler.ts';
 import { healthRoutes } from './health/health.routes.ts';
+import { imageRoutes } from './images/image.routes.ts';
+import type { ImageStorage } from './images/image-storage.ts';
 import { requestLogger } from './logging/request-logger.ts';
 import { menuRoutes } from './menu/menu.routes.ts';
 import { myStoreRoutes } from './stores/my-store.routes.ts';
@@ -14,6 +16,8 @@ import { storeRoutes } from './stores/store.routes.ts';
 
 type AppDependencies = {
   checkDatabase: () => Promise<boolean>;
+  /** Onde ficam os logos das lojas e as fotos dos itens. */
+  images: ImageStorage;
   logger: Logger;
   prisma: PrismaClient;
   /** Assina os tokens de acesso. Quem tiver este texto consegue se passar por qualquer um. */
@@ -30,6 +34,7 @@ type AppDependencies = {
  */
 export function createApp({
   checkDatabase,
+  images,
   logger,
   prisma,
   jwtSecret,
@@ -46,8 +51,9 @@ export function createApp({
   app.use('/api/v1', districtRoutes(prisma));
   app.use('/api/v1', addressRoutes({ prisma, jwtSecret }));
   app.use('/api/v1', storeRoutes({ prisma, jwtSecret }));
-  app.use('/api/v1', myStoreRoutes({ prisma, jwtSecret }));
-  app.use('/api/v1', menuRoutes({ prisma, jwtSecret }));
+  app.use('/api/v1', myStoreRoutes({ prisma, jwtSecret, images }));
+  app.use('/api/v1', menuRoutes({ prisma, jwtSecret, images }));
+  app.use('/api/v1', imageRoutes(images));
 
   // Sempre por último: rota que não existe e tratamento de erros.
   app.use(notFoundHandler);

@@ -91,6 +91,7 @@ describe('PUT /my-store', () => {
       status: 'ATIVA',
       name: 'Pastel do Zé',
       category: 'PASTEL',
+      logoUrl: null,
       district: { id: vila.id, name: 'Vila' },
       street: 'Rua Nova',
       number: '20',

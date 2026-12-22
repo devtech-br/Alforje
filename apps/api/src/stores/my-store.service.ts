@@ -4,8 +4,10 @@ import { findPlace } from '../city/find-place.ts';
 import type { PrismaClient } from '../db/prisma.ts';
 import { AppError } from '../errors/app-error.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
+import type { ImageStorage } from '../images/image-storage.ts';
+import { replaceImage } from '../images/upload.ts';
 import type { MyStoreInput } from './store.schemas.ts';
-import { storeFields, withOpenNow } from './store.service.ts';
+import { storeFields, toStorePage } from './store.service.ts';
 
 /** O dono vê também o status, para saber se a loja já foi aprovada. */
 const ownerFields = { ...storeFields, status: true } satisfies Prisma.StoreSelect;
@@ -15,7 +17,7 @@ const storeNotFound = () => new AppError(404, 'NOT_FOUND', 'Você ainda não tem
 export async function getMyStore(prisma: PrismaClient, ownerId: string) {
   const store = await prisma.store.findUnique({ where: { ownerId }, select: ownerFields });
   if (!store) throw storeNotFound();
-  return withOpenNow(store);
+  return toStorePage(store);
 }
 
 export function replaceMyStore(prisma: PrismaClient, ownerId: string, input: MyStoreInput) {
@@ -35,8 +37,28 @@ export function replaceMyStore(prisma: PrismaClient, ownerId: string, input: MyS
       },
       select: ownerFields,
     });
-    return withOpenNow(store);
+    return toStorePage(store);
   });
+}
+
+export function replaceLogo(
+  prisma: PrismaClient,
+  images: ImageStorage,
+  ownerId: string,
+  upload: Buffer,
+) {
+  return replaceImage(images, upload, (newName) =>
+    prisma.$transaction(async (tx) => {
+      const id = await lockMyStore(tx, ownerId);
+      const { logoPath } = await tx.store.findUniqueOrThrow({ where: { id } });
+      const store = await tx.store.update({
+        where: { id },
+        data: { logoPath: newName },
+        select: ownerFields,
+      });
+      return { oldName: logoPath, result: toStorePage(store) };
+    }),
+  );
 }
 
 /** O id da loja de quem está na conta. */

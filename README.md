@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas e cardápio. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio e imagens. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -161,9 +161,34 @@ Os horários são de Brasília. `weekday` vai de 0 (domingo) a 6 (sábado), e um
 
 Ao trocar um item, mande todos os campos. Sem o `isAvailable`, ele volta a ficar disponível, e sem a `description`, fica sem descrição.
 
+### Logo e foto
+
+O lojista envia o logo da loja e a foto de cada item. A imagem vai sozinha no corpo da requisição, sem JSON em volta. Com o token do lojista, na pasta onde está a sua imagem:
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/my-store/logo \
+  -H 'Authorization: Bearer COLE_O_TOKEN_AQUI' \
+  -H 'Content-Type: image/png' \
+  --data-binary @logo.png
+```
+
+O `@` manda o conteúdo do arquivo, e não o nome dele. No Postman, use a aba **Body**, opção **binary**.
+
+| Rota                                         | O que faz                           |
+| -------------------------------------------- | ----------------------------------- |
+| `POST /api/v1/my-store/logo`                 | põe ou troca o logo da loja         |
+| `POST /api/v1/my-store/menu/items/:id/photo` | põe ou troca a foto do item         |
+| `GET /api/v1/images/:name`                   | mostra uma imagem, sem exigir login |
+
+A API aceita JPG, PNG e WebP de até 2 MB e 25 milhões de pixels. Ela abre a imagem e cria outra em WebP, com no máximo 1024 pixels de lado e sem os dados escondidos da foto, como o lugar onde ela foi tirada.
+
+A resposta traz o endereço da imagem no `logoUrl` da loja ou no `photoUrl` do item. Para ver no navegador, junte com o começo: `http://localhost:3000` + o endereço. Quem ainda não tem imagem mostra `null`, como todas as lojas da cidade de exemplo.
+
+As imagens ficam na pasta `apps/api/uploads`. Para mudar de lugar, use a `UPLOAD_DIR` do `.env`.
+
 ### Começar de novo
 
-Para voltar ao banco vazio: `docker compose down -v`, `docker compose up -d --wait`, `npm run db:migrate` e `npm run db:seed`. **Isso apaga tudo o que estiver no banco local.**
+Para voltar ao banco vazio: `docker compose down -v`, `docker compose up -d --wait`, `npm run db:migrate` e `npm run db:seed`. **Isso apaga tudo o que estiver no banco local.** As imagens enviadas não ficam no banco: para apagar também, remova a pasta `apps/api/uploads`.
 
 ### Deu erro de "porta em uso"?
 

@@ -4,6 +4,9 @@ import { z } from 'zod';
 import type { PrismaClient } from '../db/prisma.ts';
 import { AppError } from '../errors/app-error.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
+import type { ImageStorage } from '../images/image-storage.ts';
+import { imageUrl } from '../images/image-url.ts';
+import { replaceImage } from '../images/upload.ts';
 import { findMyStoreId, lockMyStore } from '../stores/my-store.service.ts';
 import { findActiveStore } from '../stores/store.service.ts';
 import type { MenuCategoryInput, MenuItemInput } from './menu.schemas.ts';
@@ -22,8 +25,15 @@ const itemFields = {
   name: true,
   description: true,
   priceCents: true,
+  photoPath: true,
   isAvailable: true,
 } satisfies Prisma.MenuItemSelect;
+
+/** Do banco para a resposta: o nome do arquivo vira o endereço da foto. */
+const toItem = <Row extends { photoPath: string | null }>({ photoPath, ...item }: Row) => ({
+  ...item,
+  photoUrl: imageUrl(photoPath),
+});
 
 /** O cardápio que o cliente vê. Os itens indisponíveis aparecem, marcados. */
 export async function getMenu(prisma: PrismaClient, slug: string) {
@@ -45,8 +55,9 @@ async function listCategories(prisma: PrismaClient, storeId: string) {
   // Quem ordena os nomes é o JavaScript, com as regras do português (veja district.routes.ts).
   const byName = (a: { name: string }, b: { name: string }) =>
     a.name.localeCompare(b.name, 'pt-BR');
-  for (const { items } of categories) items.sort(byName);
-  return categories.sort((a, b) => a.position - b.position || byName(a, b));
+  return categories
+    .map((category) => ({ ...category, items: category.items.map(toItem).sort(byName) }))
+    .sort((a, b) => a.position - b.position || byName(a, b));
 }
 
 // ---------- Categorias ----------
@@ -127,7 +138,7 @@ export function createItem(prisma: PrismaClient, ownerId: string, input: MenuIte
   return prisma.$transaction(async (tx) => {
     const storeId = await lockMyStore(tx, ownerId);
     await checkItemCategory(tx, storeId, input.menuCategoryId);
-    return tx.menuItem.create({ data: input, select: itemFields });
+    return toItem(await tx.menuItem.create({ data: input, select: itemFields }));
   });
 }
 
@@ -141,16 +152,44 @@ export function replaceItem(
     const storeId = await lockMyStore(tx, ownerId);
     const { id } = await findOwnItem(tx, storeId, itemId);
     await checkItemCategory(tx, storeId, input.menuCategoryId);
-    return tx.menuItem.update({ where: { id }, data: input, select: itemFields });
+    return toItem(await tx.menuItem.update({ where: { id }, data: input, select: itemFields }));
   });
 }
 
-export function deleteItem(prisma: PrismaClient, ownerId: string, itemId: string) {
-  return prisma.$transaction(async (tx) => {
+export async function deleteItem(
+  prisma: PrismaClient,
+  images: ImageStorage,
+  ownerId: string,
+  itemId: string,
+) {
+  const { photoPath } = await prisma.$transaction(async (tx) => {
     const storeId = await lockMyStore(tx, ownerId);
     const { id } = await findOwnItem(tx, storeId, itemId);
-    await tx.menuItem.delete({ where: { id } });
+    return tx.menuItem.delete({ where: { id } });
   });
+  // Só depois que o banco confirmou: se a transação falhasse, o item ficaria sem a foto.
+  if (photoPath) await images.remove(photoPath);
+}
+
+export function replacePhoto(
+  prisma: PrismaClient,
+  images: ImageStorage,
+  ownerId: string,
+  itemId: string,
+  upload: Buffer,
+) {
+  return replaceImage(images, upload, (newName) =>
+    prisma.$transaction(async (tx) => {
+      const storeId = await lockMyStore(tx, ownerId);
+      const { id, photoPath } = await findOwnItem(tx, storeId, itemId);
+      const item = await tx.menuItem.update({
+        where: { id },
+        data: { photoPath: newName },
+        select: itemFields,
+      });
+      return { oldName: photoPath, result: toItem(item) };
+    }),
+  );
 }
 
 /** Sem esta conferência, um lojista poria itens no cardápio de outra loja. */

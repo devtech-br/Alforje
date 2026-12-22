@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { currentUser, requireAuth, requireRole } from '../access/guards.ts';
 import type { PrismaClient } from '../db/prisma.ts';
+import type { ImageStorage } from '../images/image-storage.ts';
+import { readUpload, uploadedBytes } from '../images/upload.ts';
 import { parseBody } from '../validation/parse-body.ts';
 import { menuCategorySchema, menuItemSchema } from './menu.schemas.ts';
 import {
@@ -12,12 +14,13 @@ import {
   getMyMenu,
   replaceCategory,
   replaceItem,
+  replacePhoto,
 } from './menu.service.ts';
 
-type MenuDependencies = { prisma: PrismaClient; jwtSecret: string };
+type MenuDependencies = { prisma: PrismaClient; jwtSecret: string; images: ImageStorage };
 
 /** O cardápio: aberto para quem quer ver, e só do dono para mudar. */
-export function menuRoutes({ prisma, jwtSecret }: MenuDependencies) {
+export function menuRoutes({ prisma, jwtSecret, images }: MenuDependencies) {
   const router = Router();
 
   router.get('/stores/:slug/menu', async (req, res) => {
@@ -58,8 +61,14 @@ export function menuRoutes({ prisma, jwtSecret }: MenuDependencies) {
   });
 
   router.delete('/my-store/menu/items/:id', async (req, res) => {
-    await deleteItem(prisma, currentUser(res).id, req.params.id);
+    await deleteItem(prisma, images, currentUser(res).id, req.params.id);
     res.status(204).end();
+  });
+
+  router.post('/my-store/menu/items/:id/photo', readUpload, async (req, res) => {
+    const upload = uploadedBytes(req);
+    const item = await replacePhoto(prisma, images, currentUser(res).id, req.params.id, upload);
+    res.json({ item });
   });
 
   return router;

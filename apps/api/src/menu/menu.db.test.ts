@@ -63,6 +63,7 @@ describe('GET /stores/:slug/menu', () => {
       name,
       description: '',
       priceCents: 1000,
+      photoUrl: null,
       isAvailable,
     });
     const resposta = await read();
@@ -209,7 +210,7 @@ describe('itens da minha loja', () => {
     const resposta = await call('post', ITEMS, prato());
     expect(resposta.status).toBe(201);
     expect(resposta.body).toEqual({
-      item: { id: expect.any(String), ...prato(), isAvailable: true },
+      item: { id: expect.any(String), ...prato(), photoUrl: null, isAvailable: true },
     });
   });
 
@@ -224,7 +225,7 @@ describe('itens da minha loja', () => {
     const novo = prato({ menuCategoryId: bebidas.id, name: 'Suco', isAvailable: false });
     const resposta = await call('put', `${ITEMS}/${id}`, novo);
     expect(resposta.status).toBe(200);
-    expect(resposta.body.item).toEqual({ id, ...novo });
+    expect(resposta.body.item).toEqual({ id, ...novo, photoUrl: null });
   });
 
   it('apaga o item', async () => {

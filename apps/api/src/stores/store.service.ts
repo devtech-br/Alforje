@@ -10,6 +10,7 @@ import {
 import type { PrismaClient } from '../db/prisma.ts';
 import { AppError } from '../errors/app-error.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
+import { imageUrl } from '../images/image-url.ts';
 import { isOpenAt } from './opening-hours.ts';
 import type { StoreListInput } from './store.schemas.ts';
 
@@ -25,6 +26,7 @@ export const storeFields = {
   name: true,
   slug: true,
   category: true,
+  logoPath: true,
   district: { select: { id: true, name: true } },
   street: true,
   number: true,
@@ -85,6 +87,7 @@ export async function listStores(prisma: PrismaClient, options: ListOptions) {
       name: row.name,
       slug: row.slug,
       category: row.category,
+      logoUrl: imageUrl(row.logoPath),
       district: row.district,
       minOrderCents: row.minOrderCents,
       ratingAvg: row.ratingAvg,
@@ -131,7 +134,7 @@ async function searchStoreIds(prisma: PrismaClient, search: string): Promise<str
 }
 
 export async function getStore(prisma: PrismaClient, slug: string) {
-  return withOpenNow(await findActiveStore(prisma, slug, storeFields));
+  return toStorePage(await findActiveStore(prisma, slug, storeFields));
 }
 
 /** Procura uma loja ativa pelo slug. O select diz quais campos trazer. */
@@ -149,9 +152,13 @@ export async function findActiveStore<Select extends Prisma.StoreSelect>(
   return store;
 }
 
-/** Acrescenta se a loja está aberta neste momento. */
-export function withOpenNow<Store extends { openingHours: Parameters<typeof isOpenAt>[0] }>(
-  store: Store,
-) {
-  return { ...store, isOpen: isOpenAt(store.openingHours, new Date()) };
+type StoreRow = { logoPath: string | null; openingHours: Parameters<typeof isOpenAt>[0] };
+
+/** Do banco para a resposta: põe o endereço do logo e se a loja está aberta neste momento. */
+export function toStorePage<Row extends StoreRow>({ logoPath, ...store }: Row) {
+  return {
+    ...store,
+    logoUrl: imageUrl(logoPath),
+    isOpen: isOpenAt(store.openingHours, new Date()),
+  };
 }

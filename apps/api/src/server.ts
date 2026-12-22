@@ -3,6 +3,7 @@ import { createApp } from './app.ts';
 import { readEnv } from './config/env.ts';
 import { checkDatabase, createPool } from './db/pool.ts';
 import { createPrisma } from './db/prisma.ts';
+import { createDiskStorage } from './images/image-storage.ts';
 import { createLogger } from './logging/logger.ts';
 
 const env = readEnv(process.env);
@@ -10,6 +11,7 @@ const logger = createLogger(env.LOG_LEVEL);
 const pool = createPool(env.DATABASE_URL, logger);
 const app = createApp({
   checkDatabase: () => checkDatabase(pool, logger),
+  images: createDiskStorage(env.UPLOAD_DIR, logger),
   logger,
   prisma: createPrisma(pool),
   jwtSecret: env.JWT_SECRET,
