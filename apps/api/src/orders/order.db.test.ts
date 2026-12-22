@@ -121,6 +121,13 @@ describe('POST /orders', () => {
 
   it('recusa o carrinho vazio', () => recusa('CART_EMPTY'));
 
+  it('recusa o carrinho em que o lojista apagou o único item', async () => {
+    await prisma.store.update({ where: { id: loja.id }, data: { minOrderCents: 0 } });
+    await addToCart(prisma, ana.id, pastel.id);
+    await prisma.menuItem.delete({ where: { id: pastel.id } });
+    await recusa('CART_EMPTY');
+  });
+
   it('recusa um centavo abaixo do mínimo e aceita o valor exato', async () => {
     await addToCart(prisma, ana.id, pastel.id, { quantity: 2 });
     await prisma.store.update({ where: { id: loja.id }, data: { minOrderCents: 1701 } });

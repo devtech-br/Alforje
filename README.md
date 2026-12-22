@@ -260,7 +260,7 @@ Nenhum pagamento é real, e não existe campo para número de cartão. Você esc
 curl -s -X POST http://localhost:3000/api/v1/orders/COLE_O_ID_DO_PEDIDO/payments \
   -H 'Authorization: Bearer COLE_O_TOKEN_AQUI' \
   -H 'Content-Type: application/json' \
-  -H 'Idempotency-Key: minha-tentativa-1' \
+  -H "Idempotency-Key: $(node -p 'crypto.randomUUID()')" \
   -d '{"scenario":"APROVAR"}'
 ```
 
@@ -271,7 +271,7 @@ curl -s -X POST http://localhost:3000/api/v1/orders/COLE_O_ID_DO_PEDIDO/payments
 | `DEMORAR`  | fica `PENDENTE` e é aprovado depois de 10 segundos     |
 | `ERRO`     | o sistema de pagamento falha, e dá para tentar de novo |
 
-A `Idempotency-Key` identifica a tentativa e evita cobrar duas vezes. Mandar a mesma chave de novo devolve a mesma tentativa, com o status 200 no lugar do 201. Para tentar de novo depois de uma recusa, use outra chave.
+A `Idempotency-Key` identifica a tentativa e evita cobrar duas vezes. Mandar a mesma chave de novo devolve a mesma tentativa, com o status 200 no lugar do 201. Cada tentativa e cada pedido precisam de uma chave nova, de 8 a 100 letras, números, `_` ou hifens. No exemplo, o Node sorteia uma a cada vez.
 
 Só existe uma tentativa valendo por vez: com uma pendente ou aprovada, a próxima recebe `PAYMENT_IN_PROGRESS`. As tentativas aparecem no `payments` de `GET /api/v1/orders/:id`.
 

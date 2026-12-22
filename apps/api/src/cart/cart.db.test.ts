@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp, tokenFor } from '../../test/app.ts';
 import { clearDatabase, holdingRow, openTestDatabase } from '../../test/database.ts';
 import {
@@ -241,6 +241,36 @@ describe('GET /cart', () => {
       removedItems: [{ menuItemId: pastel.id, name: 'Pastel' }],
     });
     expect(await prisma.cart.count()).toBe(0);
+  });
+});
+
+describe('quando o lojista apaga o item do cardápio', () => {
+  it('o carrinho que só tinha ele fica vazio e não prende a pessoa à loja', async () => {
+    await addToCart(prisma, ana.id, pastel.id);
+    await prisma.menuItem.delete({ where: { id: pastel.id } });
+    expect((await call('get', '/cart')).body.cart).toEqual(VAZIO);
+  });
+
+  it('dá para pôr um item de outra loja logo depois', async () => {
+    await addToCart(prisma, ana.id, pastel.id);
+    await prisma.menuItem.delete({ where: { id: pastel.id } });
+    expect((await put((await createMenuItem(prisma)).id)).status).toBe(200);
+  });
+
+  it('responde 404 se ele for apagado no mesmo instante', async () => {
+    let resposta: Promise<{ status: number }> | undefined;
+    await prisma.$transaction(async (tx) => {
+      await tx.menuItem.delete({ where: { id: pastel.id } });
+      // Até a transação terminar, o cliente ainda vê o item. Ele fica esperando na gravação.
+      resposta = put(pastel.id).then((recebida) => recebida);
+      await vi.waitFor(async () => {
+        const [fila] = await prisma.$queryRaw<{ total: number }[]>`
+          SELECT count(*)::int AS total FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+        expect(fila?.total).toBe(1);
+      }, 4_000);
+    });
+    expect((await resposta)?.status).toBe(404);
   });
 });
 

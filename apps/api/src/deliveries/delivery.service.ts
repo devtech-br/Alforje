@@ -3,8 +3,8 @@
 //   - cada entregador leva um pedido por vez;
 //   - cada pedido é de um entregador só: quem aceita primeiro, leva.
 //
-// Quem muda uma entrega trava sempre a pessoa antes do pedido. Se cada função travasse
-// numa ordem, duas delas poderiam ficar paradas, uma esperando a outra (um "deadlock").
+// As ações do entregador travam sempre a pessoa antes do pedido. Se cada uma travasse numa
+// ordem, duas delas poderiam ficar paradas, uma esperando a outra (um "deadlock").
 import { lockUser } from '../access/lock-user.ts';
 import type { PrismaClient } from '../db/prisma.ts';
 import { AppError } from '../errors/app-error.ts';

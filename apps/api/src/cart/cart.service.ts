@@ -13,12 +13,14 @@ import {
 } from '../city/delivery-estimate.ts';
 import type { PrismaClient } from '../db/prisma.ts';
 import { AppError } from '../errors/app-error.ts';
-import type { Prisma } from '../generated/prisma/client.ts';
+import { Prisma } from '../generated/prisma/client.ts';
 import { imageUrl } from '../images/image-url.ts';
 import { isOpenAt } from '../stores/opening-hours.ts';
 import { openingHours } from '../stores/store.service.ts';
 import { isId } from '../validation/id.ts';
 import type { CartItemInput } from './cart.schemas.ts';
+
+const MISSING_REFERENCE = 'P2003'; // código do Prisma para "aponta para algo que não existe"
 
 /** Ninguém pede tanto prato diferente. O limite impede um total que não cabe no banco. */
 const MAX_DIFFERENT_ITEMS = 50;
@@ -54,10 +56,14 @@ const cartFields = {
 type CartRow = Prisma.CartGetPayload<{ select: typeof cartFields }>;
 type CartItemRow = CartRow['items'][number];
 
-/** O carrinho como está no banco, com os itens separados entre os que dá para pedir ou não. */
+/**
+ * O carrinho como está no banco, com os itens separados entre os que dá para pedir ou não.
+ * Quando o lojista apaga um item, o banco o tira dos carrinhos. Se era o único, sobra um
+ * carrinho sem nada, que vale o mesmo que não ter carrinho.
+ */
 export async function loadCart(tx: Prisma.TransactionClient, customerId: string) {
   const cart = await tx.cart.findUnique({ where: { customerId }, select: cartFields });
-  if (!cart) return null;
+  if (!cart || cart.items.length === 0) return null;
   // Se a loja saiu do ar, nada do que ela vende está disponível.
   const canOrder = ({ menuItem }: CartItemRow) =>
     cart.store.status === 'ATIVA' && menuItem.isAvailable;
@@ -100,40 +106,47 @@ export function getCart(prisma: PrismaClient, customerId: string, addressId?: st
 }
 
 /** Põe o item no carrinho ou, se ele já está lá, troca a quantidade e a observação. */
-export function putCartItem(
+export async function putCartItem(
   prisma: PrismaClient,
   customerId: string,
   menuItemId: string,
   input: CartItemInput,
 ) {
-  return changeCart(prisma, customerId, async (tx) => {
-    const menuItem = await findMenuItem(tx, menuItemId);
-    const storeId = menuItem.menuCategory.storeId;
-    const cart = await tx.cart.findUnique({ where: { customerId }, include: { items: true } });
+  try {
+    return await changeCart(prisma, customerId, async (tx) => {
+      const menuItem = await findMenuItem(tx, menuItemId);
+      const storeId = menuItem.menuCategory.storeId;
+      const cart = await tx.cart.findUnique({ where: { customerId }, include: { items: true } });
 
-    if (cart && cart.storeId !== storeId) {
-      throw new AppError(
-        409,
-        'CART_FROM_ANOTHER_STORE',
-        'O seu carrinho tem itens de outra loja. Esvazie o carrinho para pedir nesta.',
-      );
-    }
-    const isNew = !cart?.items.some((item) => item.menuItemId === menuItem.id);
-    if (isNew && cart && cart.items.length >= MAX_DIFFERENT_ITEMS) {
-      throw new AppError(
-        409,
-        'CART_FULL',
-        `O carrinho aceita até ${MAX_DIFFERENT_ITEMS} itens diferentes.`,
-      );
-    }
+      if (cart && cart.storeId !== storeId) {
+        throw new AppError(
+          409,
+          'CART_FROM_ANOTHER_STORE',
+          'O seu carrinho tem itens de outra loja. Esvazie o carrinho para pedir nesta.',
+        );
+      }
+      const isNew = !cart?.items.some((item) => item.menuItemId === menuItem.id);
+      if (isNew && cart && cart.items.length >= MAX_DIFFERENT_ITEMS) {
+        throw new AppError(
+          409,
+          'CART_FULL',
+          `O carrinho aceita até ${MAX_DIFFERENT_ITEMS} itens diferentes.`,
+        );
+      }
 
-    const { id: cartId } = cart ?? (await tx.cart.create({ data: { customerId, storeId } }));
-    await tx.cartItem.upsert({
-      where: { cartId_menuItemId: { cartId, menuItemId: menuItem.id } },
-      create: { cartId, menuItemId: menuItem.id, ...input },
-      update: input,
+      const { id: cartId } = cart ?? (await tx.cart.create({ data: { customerId, storeId } }));
+      await tx.cartItem.upsert({
+        where: { cartId_menuItemId: { cartId, menuItemId: menuItem.id } },
+        create: { cartId, menuItemId: menuItem.id, ...input },
+        update: input,
+      });
     });
-  });
+  } catch (erro) {
+    // O lojista apagou o item entre a nossa leitura e a gravação. Quem percebe é o banco.
+    const isGone =
+      erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === MISSING_REFERENCE;
+    throw isGone ? itemNotFound() : erro;
+  }
 }
 
 /** Tirar o que já não está no carrinho não é erro: o resultado é o que a pessoa queria. */
@@ -221,11 +234,10 @@ async function readCart(
 }
 
 async function removeUnavailable(tx: Prisma.TransactionClient, customerId: string) {
-  const cart = await loadCart(tx, customerId);
-  if (!cart || cart.unavailable.length === 0) return [];
-  await tx.cartItem.deleteMany({ where: { id: { in: cart.unavailable.map(({ id }) => id) } } });
+  const unavailable = (await loadCart(tx, customerId))?.unavailable ?? [];
+  await tx.cartItem.deleteMany({ where: { id: { in: unavailable.map(({ id }) => id) } } });
   await deleteEmptyCart(tx, customerId);
-  return cart.unavailable.map(({ menuItem }) => ({ menuItemId: menuItem.id, name: menuItem.name }));
+  return unavailable.map(({ menuItem }) => ({ menuItemId: menuItem.id, name: menuItem.name }));
 }
 
 /** Um carrinho vazio não é de loja nenhuma. */
@@ -240,9 +252,11 @@ async function findMenuItem(tx: Prisma.TransactionClient, id: string) {
         include: { menuCategory: true },
       })
     : null;
-  if (!item) throw new AppError(404, 'NOT_FOUND', 'Item não encontrado.');
+  if (!item) throw itemNotFound();
   if (!item.isAvailable) {
     throw new AppError(409, 'MENU_ITEM_UNAVAILABLE', 'Este item está indisponível no momento.');
   }
   return item;
 }
+
+const itemNotFound = () => new AppError(404, 'NOT_FOUND', 'Item não encontrado.');
