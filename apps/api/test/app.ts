@@ -6,6 +6,7 @@ import { createPrisma, type PrismaClient } from '../src/db/prisma.ts';
 import { createDiskStorage, type ImageStorage } from '../src/images/image-storage.ts';
 import { createLogger } from '../src/logging/logger.ts';
 import type { Mailer } from '../src/mail/mailer.ts';
+import { checkingDocs } from './check-docs.ts';
 
 const JWT_SECRET = 'segredo-usado-so-nos-testes-da-api';
 
@@ -19,11 +20,15 @@ type TestAppOptions = {
   siteUrl?: string;
 };
 
+/** A API inteira, para os testes, já conferindo cada resposta com a documentação. */
+export const createTestApp = (options: TestAppOptions = {}) =>
+  checkingDocs(createTestExpressApp(options));
+
 /**
- * A API inteira, para os testes. Quem precisa do banco passa o prisma do openTestDatabase.
+ * A API sem a conferência. Quem precisa do banco passa o prisma do openTestDatabase.
  * Sem ele, a API funciona, mas toda rota que consulta o banco falha.
  */
-export function createTestApp({
+export function createTestExpressApp({
   checkDatabase = async () => true,
   logger = createLogger('silent'),
   // Uma pasta que não existe: ler dá "não encontrado". Quem envia imagens passa a sua.

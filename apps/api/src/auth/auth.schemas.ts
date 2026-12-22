@@ -14,7 +14,7 @@ export const email = z
 export const newPassword = z
   .string('Informe a senha.')
   .min(8, 'A senha precisa de pelo menos 8 caracteres.')
-  .regex(/\p{L}/u, 'A senha precisa de pelo menos uma letra.')
+  .refine((text) => /\p{L}/u.test(text), 'A senha precisa de pelo menos uma letra.')
   .regex(/[0-9]/, 'A senha precisa de pelo menos um número.')
   // O bcrypt ignora o que passa de 72 bytes. Uma letra com acento ocupa 2.
   .refine((text) => !truncates(text), 'A senha é longa demais.');

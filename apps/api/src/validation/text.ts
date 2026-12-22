@@ -16,7 +16,7 @@ export function shortText({ label, missing, max }: ShortTextOptions) {
       .trim()
       .max(max, `${label} pode ter até ${max} caracteres.`)
       // Caracteres de controle não aparecem na tela, e o banco recusa um deles.
-      .regex(/^\P{Cc}*$/u, `${label} tem um caractere inválido.`)
+      .refine((text) => !/\p{Cc}/u.test(text), `${label} tem um caractere inválido.`)
   );
 }
 
@@ -25,5 +25,5 @@ export function shortText({ label, missing, max }: ShortTextOptions) {
  * também o que só parece vazio, feito de caracteres invisíveis.
  */
 export function requiredText(options: ShortTextOptions) {
-  return shortText(options).regex(/[\p{L}\p{N}]/u, options.missing);
+  return shortText(options).refine((text) => /[\p{L}\p{N}]/u.test(text), options.missing);
 }

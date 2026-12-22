@@ -40,6 +40,9 @@
   },
   "author": "DEV & TECH",
   "license": "MIT",
+  "scarfSettings": {
+    "enabled": false
+  },
   "overrides": {
     "effect": "^3.22.6",
     "mysql2": "^3.24.7"

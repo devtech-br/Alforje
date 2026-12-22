@@ -71,6 +71,10 @@ Essas versões são geradas pelo script `infra/scripts/snapshot.sh`, a partir do
 4. Leia o SQL criado em `apps/api/prisma/migrations/` antes de continuar. É ele que vai rodar no banco dos outros.
 5. Nunca mude uma migração que já está no `main`: crie outra.
 
+## Rotas novas
+
+Cada parte da API tem um arquivo `.docs.ts` ao lado das rotas. Ele descreve o que aparece em `/docs`. Ao criar ou mudar uma rota, mude a descrição junto: os testes comparam cada resposta da API com ela, e falham com a mensagem "Fora da documentação" se algo não bater.
+
 ## Antes de abrir um pull request
 
 - [ ] `npm run lint` sem erros

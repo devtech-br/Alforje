@@ -20,5 +20,6 @@ export function wholeNumberFromUrl(options: WholeNumberOptions) {
     .string()
     .regex(/^\d+$/, `${label} precisa ser um número inteiro de ${min} a ${max}.`)
     .transform(Number)
-    .pipe(wholeNumber(options));
+    .pipe(wholeNumber(options))
+    .meta({ type: 'integer', minimum: min, maximum: max, pattern: undefined }); // para o /docs
 }

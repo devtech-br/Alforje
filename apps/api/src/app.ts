@@ -8,6 +8,7 @@ import { cartRoutes } from './cart/cart.routes.ts';
 import type { PrismaClient } from './db/prisma.ts';
 import { deliveryRoutes } from './deliveries/delivery.routes.ts';
 import { districtRoutes } from './districts/district.routes.ts';
+import { docsRoutes } from './docs/docs.routes.ts';
 import { errorHandler, notFoundHandler } from './errors/error-handler.ts';
 import { healthRoutes } from './health/health.routes.ts';
 import { imageRoutes } from './images/image.routes.ts';
@@ -62,6 +63,7 @@ export function createApp({
   app.use(express.json()); // lê o corpo em JSON (até 100 kB)
 
   app.use(healthRoutes(checkDatabase));
+  app.use(docsRoutes());
   app.use('/api/v1', authRoutes({ prisma, jwtSecret, secureCookie }));
   app.use('/api/v1', passwordResetRoutes({ prisma, mailer, siteUrl }));
   app.use('/api/v1', districtRoutes(prisma));

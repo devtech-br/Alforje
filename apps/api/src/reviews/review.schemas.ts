@@ -13,7 +13,8 @@ export const reviewSchema = z.object({
     .transform((text) => text.replace(/\s+/g, ' '))
     .pipe(shortText({ label: 'O comentário', missing: NOT_A_TEXT, max: 500 }))
     .nullish()
-    .transform((text) => text || null), // sem comentário, o banco guarda null, nunca ""
+    .transform((text) => text || null) // sem comentário, o banco guarda null, nunca ""
+    .meta({ description: 'Opcional, com até 500 caracteres.' }),
 });
 
 export type ReviewInput = z.infer<typeof reviewSchema>;

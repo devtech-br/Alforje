@@ -57,6 +57,16 @@ Todas as contas usam a senha `alforje123`:
 
 > ⚠️ Esta senha é pública. Use estes dados só no seu computador.
 
+### Documentação da API
+
+Com a API ligada, abra http://localhost:3000/docs. A página lista todas as rotas, com os campos, as respostas e os erros de cada uma, e deixa você testar ali mesmo:
+
+1. Abra `POST /api/v1/auth/login`, clique em **Try it out** e depois em **Execute**. O exemplo já vem preenchido.
+2. Copie o `accessToken` da resposta.
+3. Clique em **Authorize**, no alto da página, e cole o token. As rotas com cadeado passam a funcionar.
+
+O mesmo conteúdo está em http://localhost:3000/docs/openapi.json, no formato OpenAPI. O Postman e outras ferramentas importam esse endereço.
+
 ### Entrar numa conta
 
 Com a API ligada, este comando entra como o primeiro cliente:
