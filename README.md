@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio, imagens e carrinho. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio, imagens, carrinho e pedidos. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -209,6 +209,48 @@ A quantidade vai de 1 a 20, e a observação é opcional. O `PUT` troca o que es
 - **A taxa** usa o endereço padrão. Para ver com outro, use `GET /api/v1/cart?addressId=COLE_O_ID_DO_ENDERECO`. Sem endereço, o `delivery` e o `totalCents` vêm `null`. Se a loja não entrega nele, `isInsideRadius` vem `false`, e o total continua `null`.
 - **Item de outra loja** é recusado com `CART_FROM_ANOTHER_STORE`. Para trocar de loja, esvazie o carrinho e tente de novo.
 - **Item que ficou indisponível** sai sozinho e aparece uma vez no `removedItems`, para o site avisar. Se o lojista apagar o item do cardápio, ele sai sem aviso.
+
+### Pedidos
+
+Fechar o pedido transforma o carrinho em pedido. Só o endereço vai no corpo, porque os itens e os preços a API já conhece:
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/orders \
+  -H 'Authorization: Bearer COLE_O_TOKEN_AQUI' \
+  -H 'Content-Type: application/json' \
+  -d '{"addressId":"COLE_O_ID_DO_ENDERECO"}'
+```
+
+| Rota do cliente                  | O que faz                                                                     |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| `POST /api/v1/orders`            | fecha o pedido e esvazia o carrinho                                           |
+| `GET /api/v1/orders`             | lista os pedidos, do mais novo para o mais antigo; aceita `page` e `pageSize` |
+| `GET /api/v1/orders/:id`         | mostra o pedido, com o histórico, os pagamentos e a previsão de chegada       |
+| `POST /api/v1/orders/:id/cancel` | cancela, até a loja aceitar                                                   |
+
+A loja precisa estar aberta, entregar no endereço e o carrinho chegar ao pedido mínimo. Cada motivo de recusa tem um código próprio, na lista de [códigos de erro](docs/erros.md).
+
+O pedido passa por estes status, nesta ordem:
+
+`CRIADO` → `PAGO` → `ACEITO` → `EM_PREPARO` → `PRONTO` → `A_CAMINHO` → `ENTREGUE`
+
+O lojista muda o status do meio do caminho, com o token dele:
+
+| Rota do lojista                           | O que faz                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /api/v1/store-orders`                | mostra os pedidos pagos que ainda estão na loja, do mais antigo para o mais novo |
+| `GET /api/v1/store-orders/summary`        | mostra quantos pedidos entraram hoje, o faturamento e a nota da loja             |
+| `POST /api/v1/store-orders/:id/accept`    | `PAGO` → `ACEITO`                                                                |
+| `POST /api/v1/store-orders/:id/reject`    | `PAGO` → `CANCELADO`, com o motivo                                               |
+| `POST /api/v1/store-orders/:id/preparing` | `ACEITO` → `EM_PREPARO`                                                          |
+| `POST /api/v1/store-orders/:id/ready`     | `EM_PREPARO` → `PRONTO`, e os entregadores passam a ver o pedido                 |
+| `POST /api/v1/store-orders/:id/cancel`    | cancela depois do aceite, com o motivo, até um entregador aceitar                |
+
+O motivo vai no corpo: `{"reason":"acabou o queijo"}`. Cancelar um pedido pago muda o pagamento para `ESTORNADO`.
+
+O resumo conta os pedidos feitos hoje, no dia de Brasília, que foram pagos e não foram cancelados. O faturamento soma só os itens, sem a taxa de entrega.
+
+**Pedido sem pagamento vence em 15 minutos.** Nenhum programa fica olhando o relógio: a API calcula o status na hora de ler, e grava na próxima mudança. Por isso, se você olhar direto no banco, um pedido vencido ainda pode aparecer como `CRIADO`.
 
 ### Começar de novo
 

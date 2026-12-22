@@ -30,13 +30,13 @@ export async function clearDatabase(prisma: PrismaClient): Promise<void> {
  */
 export async function holdingRow<Result>(
   prisma: PrismaClient,
-  table: 'stores' | 'users',
+  table: 'orders' | 'stores' | 'users',
   id: string,
   send: () => PromiseLike<Result>[],
 ): Promise<Result[]> {
   let results: Promise<Result[]> | undefined;
   await prisma.$transaction(async (tx) => {
-    // O nome da tabela não pode ir como valor. Aqui é seguro: só existem duas opções.
+    // O nome da tabela não pode ir como valor. Aqui é seguro: só existem três opções.
     await tx.$queryRawUnsafe(`SELECT id FROM ${table} WHERE id = $1::uuid FOR UPDATE`, id);
     const requests = send();
     results = Promise.all(requests);

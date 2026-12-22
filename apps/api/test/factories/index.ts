@@ -147,3 +147,19 @@ export async function createOrder(
     },
   });
 }
+
+/** Uma tentativa de pagamento aprovada. O teste troca o que precisar. */
+export async function createPayment(
+  prisma: PrismaClient,
+  data: Partial<Prisma.PaymentUncheckedCreateInput> = {},
+) {
+  return prisma.payment.create({
+    data: {
+      orderId: data.orderId ?? (await createOrder(prisma)).id,
+      status: 'APROVADO',
+      scenario: 'APROVAR',
+      idempotencyKey: randomUUID(),
+      ...data,
+    },
+  });
+}
