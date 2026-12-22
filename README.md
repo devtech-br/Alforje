@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local) e a base da API, com a rota `/health`. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health`. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -27,6 +27,8 @@ nvm install            # instala a versão do Node indicada no .nvmrc
 npm install            # instala as dependências de todo o projeto
 cp .env.example .env   # cria o seu arquivo de configuração local
 docker compose up -d --wait  # sobe o banco (PostgreSQL) e a caixa de e-mail de teste (Mailpit)
+npm run db:migrate     # cria as tabelas no banco
+npm run db:seed        # enche o banco com a cidade de exemplo
 npm run dev:api        # liga a API (Ctrl+C para parar)
 ```
 
@@ -38,6 +40,23 @@ Para conferir:
 - A caixa de e-mail de teste abre em http://localhost:8025.
 - http://localhost:3000/health deve responder `{"status":"ok","database":"up"}`.
 
+### A cidade de exemplo
+
+O Alforje acontece em **Ribeirão dos Pastéis**, uma cidade inventada. O `npm run db:seed` cria 12 bairros, 20 lojas, 300 itens de cardápio, 50 clientes, 10 entregadores e um histórico de 240 pedidos. Os bairros, as pessoas, as lojas e os cardápios são sempre os mesmos, em qualquer computador. Só o histórico acompanha a data em que você roda o comando.
+
+Todas as contas usam a senha `alforje123`:
+
+| Papel         | E-mails                                                 |
+| ------------- | ------------------------------------------------------- |
+| Cliente       | `cliente01@example.com` a `cliente50@example.com`       |
+| Lojista       | `lojista01@example.com` a `lojista20@example.com`       |
+| Entregador    | `entregador01@example.com` a `entregador10@example.com` |
+| Administrador | `admin01@example.com`                                   |
+
+> ⚠️ Esta senha é pública. Use estes dados só no seu computador.
+
+Para começar de novo, com o banco vazio: `docker compose down -v`, `docker compose up -d --wait`, `npm run db:migrate` e `npm run db:seed`. **Isso apaga tudo o que estiver no banco local.**
+
 ### Deu erro de "porta em uso"?
 
 Se aparecer algo como `port is already allocated` ou `address already in use`, outro programa já está usando aquela porta (por exemplo, um PostgreSQL instalado fora do Docker usa a 5432). Abra o seu `.env`, troque a porta (`POSTGRES_PORT=5433`, por exemplo, e a mesma porta na `DATABASE_URL`) e rode `docker compose up -d` de novo.
@@ -47,6 +66,11 @@ Se aparecer algo como `port is already allocated` ou `address already in use`, o
 | Comando                 | O que faz                                                  |
 | ----------------------- | ---------------------------------------------------------- |
 | `npm run dev:api`       | liga a API e reinicia a cada mudança no código             |
+| `npm run db:migrate`    | aplica no banco as migrações que faltam                    |
+| `npm run db:seed`       | cria a cidade de exemplo, se o banco estiver vazio         |
+| `npm run db:fill`       | acrescenta 50 mil pedidos antigos, para estudar consultas  |
+| `npm run db:generate`   | gera de novo o código do Prisma, depois de mudar o schema  |
+| `npm run db:check`      | confere se o banco está igual ao `schema.prisma`           |
 | `npm run lint`          | procura erros e más práticas no código (ESLint)            |
 | `npm run format`        | formata o código (Prettier)                                |
 | `npm run format:check`  | só confere a formatação, sem mudar nada                    |
@@ -58,6 +82,10 @@ Se aparecer algo como `port is already allocated` ou `address already in use`, o
 ## Estrutura
 
 O Alforje é um **monorepo**: um único repositório com várias partes do sistema. Cada parte é um **workspace** do npm, com o seu próprio `package.json`, e um `npm install` na raiz instala tudo de uma vez.
+
+O desenho do banco está em `apps/api/prisma/schema.prisma`, e o SQL que cria as tabelas, em `apps/api/prisma/migrations/`. A versão do Prisma é fixa: use sempre os comandos `npm run db:...`, e não o `npx prisma` solto, que pode baixar outra versão.
+
+Os testes usam um banco só deles, o `alforje_test`, criado na primeira vez que você roda `npm test`. Os dados do seu dia a dia não são apagados.
 
 Ferramentas como o TypeScript e o Vitest ficam instaladas na raiz e servem para todos os workspaces.
 

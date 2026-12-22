@@ -63,6 +63,13 @@ Alguns livros começam de uma versão do Alforje com partes removidas de propós
 
 Essas versões são geradas pelo script `infra/scripts/snapshot.sh`, a partir dos perfis em `infra/scripts/perfis/`. Cada ponto de partida é publicado junto com o livro correspondente, com as tags de início e de fim de cada capítulo. Você baixa do mesmo jeito mostrado acima, pelo nome da tag.
 
+## Mudanças no banco
+
+1. Mude o `apps/api/prisma/schema.prisma`.
+2. Crie a migração, com um nome que diga o que mudou: `npm run db:migrate:new --workspace @alforje/api -- --name adiciona_telefone`.
+3. Leia o SQL criado em `apps/api/prisma/migrations/` antes de continuar. É ele que vai rodar no banco dos outros.
+4. Nunca mude uma migração que já está no `main`: crie outra.
+
 ## Antes de abrir um pull request
 
 - [ ] `npm run lint` sem erros

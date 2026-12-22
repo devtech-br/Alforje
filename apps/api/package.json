@@ -11,8 +11,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:new": "prisma migrate dev",
     "db:check": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
-    "db:seed": "node prisma/seed.ts",
-    "db:fill": "node prisma/fill.ts",
+    "db:seed": "node --env-file-if-exists=../../.env prisma/seed.ts",
+    "db:fill": "node --env-file-if-exists=../../.env prisma/fill.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run --project unit"
