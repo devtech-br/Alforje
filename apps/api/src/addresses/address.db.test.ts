@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, tokenFor } from '../../test/app.ts';
-import { clearDatabase, openTestDatabase } from '../../test/database.ts';
+import { clearDatabase, holdingRow, openTestDatabase } from '../../test/database.ts';
 import { createAddress, createDistrict, createUser } from '../../test/factories/index.ts';
 import type { District, User } from '../generated/prisma/client.ts';
 
@@ -42,22 +42,8 @@ const defaultIds = async () =>
     ({ id }) => id,
   );
 
-/** Segura a linha da pessoa no banco até todas as requisições estarem esperando por ela. */
-async function holdingUser(send: () => PromiseLike<Response>[]): Promise<Response[]> {
-  let respostas: Promise<Response[]> | undefined;
-  await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM users WHERE id = ${ana.id}::uuid FOR UPDATE`;
-    const requisicoes = send();
-    respostas = Promise.all(requisicoes);
-    await vi.waitFor(async () => {
-      const [fila] = await prisma.$queryRaw<{ total: number }[]>`
-        SELECT count(*)::int AS total FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-      expect(fila?.total).toBe(requisicoes.length);
-    }, 4_000);
-  });
-  return respostas ?? [];
-}
+const holdingUser = (send: () => PromiseLike<Response>[]) =>
+  holdingRow(prisma, 'users', ana.id, send);
 
 describe('quem pode usar', () => {
   it('responde 401 sem token', async () => {

@@ -1,3 +1,4 @@
+import { expect, vi } from 'vitest';
 import { createPool } from '../src/db/pool.ts';
 import { createPrisma, type PrismaClient } from '../src/db/prisma.ts';
 import { createLogger } from '../src/logging/logger.ts';
@@ -21,4 +22,30 @@ export async function clearDatabase(prisma: PrismaClient): Promise<void> {
   }
   // Pessoas e bairros são o começo de tudo: o CASCADE leva junto quem depende deles.
   await prisma.$executeRaw`TRUNCATE users, districts CASCADE`;
+}
+
+/**
+ * Segura uma linha do banco até todas as requisições estarem esperando por ela, e só então
+ * solta. Serve para testar cliques que chegam juntos sem depender da sorte.
+ */
+export async function holdingRow<Result>(
+  prisma: PrismaClient,
+  table: 'stores' | 'users',
+  id: string,
+  send: () => PromiseLike<Result>[],
+): Promise<Result[]> {
+  let results: Promise<Result[]> | undefined;
+  await prisma.$transaction(async (tx) => {
+    // O nome da tabela não pode ir como valor. Aqui é seguro: só existem duas opções.
+    await tx.$queryRawUnsafe(`SELECT id FROM ${table} WHERE id = $1::uuid FOR UPDATE`, id);
+    const requests = send();
+    results = Promise.all(requests);
+    await vi.waitFor(async () => {
+      const [queue] = await prisma.$queryRaw<{ total: number }[]>`
+        SELECT count(*)::int AS total FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+      expect(queue?.total).toBe(requests.length);
+    }, 4_000);
+  });
+  return results ?? [];
 }

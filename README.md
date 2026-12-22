@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros e endereços. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas e cardápio. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -114,6 +114,50 @@ O `complement` e o `isDefault` são opcionais. Para trocar, mande os mesmos camp
 Quem tem algum endereço tem sempre um padrão. O primeiro já nasce assim, `"isDefault": true` passa o padrão para outro, e apagar o padrão entrega a vez ao próximo da lista.
 
 A posição no mapa não aparece na resposta: a API calcula a partir do bairro, da rua e do número.
+
+### Lojas e cardápio
+
+Ver as lojas e o cardápio não exige login:
+
+```bash
+curl -s 'http://localhost:3000/api/v1/stores?search=acai&pageSize=5'
+curl -s http://localhost:3000/api/v1/stores/panela-falante
+curl -s http://localhost:3000/api/v1/stores/panela-falante/menu
+```
+
+| Rota                            | O que faz                                                       |
+| ------------------------------- | --------------------------------------------------------------- |
+| `GET /api/v1/stores`            | lista as lojas: abertas primeiro, depois a melhor nota e o nome |
+| `GET /api/v1/stores/:slug`      | mostra uma loja, com os horários                                |
+| `GET /api/v1/stores/:slug/menu` | mostra o cardápio, com os itens indisponíveis marcados          |
+
+A lista aceita estes filtros depois do `?`, todos opcionais:
+
+| Filtro      | O que faz                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `search`    | procura no nome da loja e dos pratos disponíveis, sem ligar para acento nem maiúscula                           |
+| `category`  | `BRASILEIRA`, `CHURRASCO`, `DOCES`, `JAPONESA`, `LANCHES`, `MASSAS`, `PADARIA`, `PASTEL`, `PIZZA` ou `SAUDAVEL` |
+| `addressId` | mostra só quem entrega nesse endereço, com a taxa e o tempo; exige o token do cliente                           |
+| `page`      | o número da página, a partir de 1                                                                               |
+| `pageSize`  | quantas lojas por página, de 1 a 50 (o padrão é 20)                                                             |
+
+Sem o `addressId`, o campo `delivery` de cada loja vem `null`: a taxa depende da distância.
+
+O lojista cuida da própria loja com estas rotas. Entre como `lojista01@example.com` e use o token dele:
+
+| Rota                                          | O que faz                                   |
+| --------------------------------------------- | ------------------------------------------- |
+| `GET /api/v1/my-store`                        | mostra a loja                               |
+| `PUT /api/v1/my-store`                        | troca os dados e os horários                |
+| `GET /api/v1/my-store/menu/categories`        | mostra o cardápio, com as categorias vazias |
+| `POST /api/v1/my-store/menu/categories`       | cria uma categoria, no fim da lista         |
+| `PUT /api/v1/my-store/menu/categories/:id`    | troca o nome e a posição                    |
+| `DELETE /api/v1/my-store/menu/categories/:id` | apaga a categoria, se ela estiver vazia     |
+| `POST /api/v1/my-store/menu/items`            | cria um item                                |
+| `PUT /api/v1/my-store/menu/items/:id`         | troca o item inteiro                        |
+| `DELETE /api/v1/my-store/menu/items/:id`      | apaga o item                                |
+
+Os horários são de Brasília. `weekday` vai de 0 (domingo) a 6 (sábado), e um turno pode passar da meia-noite: `{"weekday":5,"opensAt":"18:00","closesAt":"02:00"}` abre na sexta e fecha no sábado.
 
 ### Começar de novo
 

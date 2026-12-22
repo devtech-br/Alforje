@@ -8,6 +8,9 @@ import { districtRoutes } from './districts/district.routes.ts';
 import { errorHandler, notFoundHandler } from './errors/error-handler.ts';
 import { healthRoutes } from './health/health.routes.ts';
 import { requestLogger } from './logging/request-logger.ts';
+import { menuRoutes } from './menu/menu.routes.ts';
+import { myStoreRoutes } from './stores/my-store.routes.ts';
+import { storeRoutes } from './stores/store.routes.ts';
 
 type AppDependencies = {
   checkDatabase: () => Promise<boolean>;
@@ -42,6 +45,9 @@ export function createApp({
   app.use('/api/v1', authRoutes({ prisma, jwtSecret, secureCookie }));
   app.use('/api/v1', districtRoutes(prisma));
   app.use('/api/v1', addressRoutes({ prisma, jwtSecret }));
+  app.use('/api/v1', storeRoutes({ prisma, jwtSecret }));
+  app.use('/api/v1', myStoreRoutes({ prisma, jwtSecret }));
+  app.use('/api/v1', menuRoutes({ prisma, jwtSecret }));
 
   // Sempre por último: rota que não existe e tratamento de erros.
   app.use(notFoundHandler);

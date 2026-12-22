@@ -4,7 +4,7 @@
 //   - ninguém vê nem muda o endereço de outra pessoa.
 import { z } from 'zod';
 import { unauthenticated } from '../access/guards.ts';
-import { addressPosition } from '../city/address-position.ts';
+import { findPlace } from '../city/find-place.ts';
 import type { PrismaClient } from '../db/prisma.ts';
 import { AppError } from '../errors/app-error.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
@@ -45,7 +45,7 @@ export function createAddress(prisma: PrismaClient, userId: string, input: Addre
         `Você já tem ${MAX_ADDRESSES} endereços. Apague um para cadastrar outro.`,
       );
     }
-    const place = await findPlace(tx, input);
+    const place = { ...(await findPlace(tx, input)), complement: input.complement };
     const isDefault = input.isDefault || total === 0; // o primeiro é sempre o padrão
     if (isDefault) await clearDefault(tx, userId);
     return tx.address.create({ data: { ...place, userId, isDefault }, select: publicFields });
@@ -61,7 +61,7 @@ export function replaceAddress(
   return prisma.$transaction(async (tx) => {
     await lockUser(tx, userId);
     const current = await findOwnAddress(tx, userId, addressId);
-    const place = await findPlace(tx, input);
+    const place = { ...(await findPlace(tx, input)), complement: input.complement };
     // Um "false" não tira o padrão deste endereço, porque a pessoa ficaria sem nenhum.
     // Para trocar, ela marca outro.
     const isDefault = input.isDefault || current.isDefault;
@@ -101,26 +101,16 @@ async function lockUser(tx: Prisma.TransactionClient, userId: string): Promise<v
  * Procura pelo id E pela pessoa. O endereço de outra pessoa dá a mesma resposta de um que
  * não existe: um 403 aqui contaria que o endereço existe.
  */
-async function findOwnAddress(tx: Prisma.TransactionClient, userId: string, addressId: string) {
+export async function findOwnAddress(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  addressId: string,
+) {
   // O banco recusa, com erro, procurar por um id que não tem o formato de um id.
   const isId = z.uuid().safeParse(addressId).success;
   const address = isId ? await tx.address.findFirst({ where: { id: addressId, userId } }) : null;
   if (!address) throw new AppError(404, 'NOT_FOUND', 'Endereço não encontrado.');
   return address;
-}
-
-/** Confere o bairro e calcula a posição do endereço no mapa. */
-async function findPlace(
-  tx: Prisma.TransactionClient,
-  { districtId, street, number, complement }: AddressInput,
-) {
-  const district = await tx.district.findUnique({ where: { id: districtId } });
-  if (!district) {
-    throw new AppError(422, 'VALIDATION_ERROR', 'Confira os campos enviados.', [
-      { field: 'districtId', message: 'Escolha um bairro da lista.' },
-    ]);
-  }
-  return { districtId, street, number, complement, ...addressPosition(district, street, number) };
 }
 
 async function clearDefault(tx: Prisma.TransactionClient, userId: string): Promise<void> {
