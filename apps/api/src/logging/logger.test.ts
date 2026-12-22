@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { expect, it } from 'vitest';
-import { createApp } from '../app.ts';
+import { createTestApp } from '../../test/app.ts';
 import { createLogger } from './logger.ts';
 
 /** Um destino falso, que guarda as linhas do log em vez de escrever no terminal. */
@@ -21,7 +21,7 @@ it('nunca escreve senha nem token', () => {
 
 it('registra a requisição com o mesmo id da resposta, sem token nem cookie', async () => {
   const { linhas, destino } = capturarLog();
-  const app = createApp({
+  const app = createTestApp({
     checkDatabase: async () => true,
     logger: createLogger('info', destino),
   });
@@ -42,7 +42,7 @@ it('registra a requisição com o mesmo id da resposta, sem token nem cookie', a
 
 it('registra a causa de um erro inesperado', async () => {
   const { linhas, destino } = capturarLog();
-  const app = createApp({
+  const app = createTestApp({
     checkDatabase: async () => {
       throw new Error('causa do problema');
     },

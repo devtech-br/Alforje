@@ -1,6 +1,8 @@
 import express from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
+import { authRoutes } from './auth/auth.routes.ts';
+import type { PrismaClient } from './db/prisma.ts';
 import { errorHandler, notFoundHandler } from './errors/error-handler.ts';
 import { healthRoutes } from './health/health.routes.ts';
 import { requestLogger } from './logging/request-logger.ts';
@@ -8,6 +10,11 @@ import { requestLogger } from './logging/request-logger.ts';
 type AppDependencies = {
   checkDatabase: () => Promise<boolean>;
   logger: Logger;
+  prisma: PrismaClient;
+  /** Assina os tokens de acesso. Quem tiver este texto consegue se passar por qualquer um. */
+  jwtSecret: string;
+  /** Se o cookie da sessão só pode viajar por HTTPS. */
+  secureCookie: boolean;
 };
 
 /**
@@ -16,7 +23,13 @@ type AppDependencies = {
  *
  * A ordem importa: cada requisição passa pelos itens abaixo de cima para baixo.
  */
-export function createApp({ checkDatabase, logger }: AppDependencies) {
+export function createApp({
+  checkDatabase,
+  logger,
+  prisma,
+  jwtSecret,
+  secureCookie,
+}: AppDependencies) {
   const app = express();
 
   app.use(requestLogger(logger));
@@ -24,6 +37,7 @@ export function createApp({ checkDatabase, logger }: AppDependencies) {
   app.use(express.json()); // lê o corpo em JSON (até 100 kB)
 
   app.use(healthRoutes(checkDatabase));
+  app.use('/api/v1', authRoutes({ prisma, jwtSecret, secureCookie }));
 
   // Sempre por último: rota que não existe e tratamento de erros.
   app.use(notFoundHandler);

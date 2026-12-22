@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health`. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta e login. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -56,6 +56,32 @@ Todas as contas usam a senha `alforje123`:
 | Administrador | `admin01@example.com`                                   |
 
 > ⚠️ Esta senha é pública. Use estes dados só no seu computador.
+
+### Entrar numa conta
+
+Com a API ligada, este comando entra como o primeiro cliente:
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"cliente01@example.com","password":"alforje123"}'
+```
+
+A resposta traz o `accessToken`, que vale 15 minutos. Para usar uma rota que exige login, mande esse texto no cabeçalho `Authorization` (troque `COLE_O_TOKEN_AQUI` pelo seu):
+
+```bash
+curl -s http://localhost:3000/api/v1/me -H 'Authorization: Bearer COLE_O_TOKEN_AQUI'
+```
+
+| Rota                         | O que faz                                                |
+| ---------------------------- | -------------------------------------------------------- |
+| `POST /api/v1/auth/register` | cria uma conta de cliente e já entra nela                |
+| `POST /api/v1/auth/login`    | entra na conta                                           |
+| `POST /api/v1/auth/refresh`  | troca o cookie da sessão e entrega outro token de acesso |
+| `POST /api/v1/auth/logout`   | encerra a sessão deste aparelho                          |
+| `GET /api/v1/me`             | mostra os dados de quem está na conta                    |
+
+Se você já tinha o projeto antes destas rotas, copie para o seu `.env` as linhas `JWT_SECRET` e `COOKIE_SECURE` do `.env.example`. Sem o `JWT_SECRET`, a API não liga.
 
 Para começar de novo, com o banco vazio: `docker compose down -v`, `docker compose up -d --wait`, `npm run db:migrate` e `npm run db:seed`. **Isso apaga tudo o que estiver no banco local.**
 

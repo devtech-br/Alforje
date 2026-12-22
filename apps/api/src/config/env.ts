@@ -6,6 +6,10 @@ const envSchema = z.object({
   // Vazio não vale: o Node entenderia como "aceite conexões de qualquer lugar".
   HOST: z.string().trim().min(1).default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  // Assina os tokens de acesso. Curto, alguém conseguiria adivinhar testando.
+  JWT_SECRET: z.string().min(32),
+  // Só desligue no seu computador, onde o site não usa HTTPS.
+  COOKIE_SECURE: z.stringbool({ truthy: ['true'], falsy: ['false'] }).default(true),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
 });
 

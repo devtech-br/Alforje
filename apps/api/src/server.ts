@@ -2,12 +2,19 @@
 import { createApp } from './app.ts';
 import { readEnv } from './config/env.ts';
 import { checkDatabase, createPool } from './db/pool.ts';
+import { createPrisma } from './db/prisma.ts';
 import { createLogger } from './logging/logger.ts';
 
 const env = readEnv(process.env);
 const logger = createLogger(env.LOG_LEVEL);
 const pool = createPool(env.DATABASE_URL, logger);
-const app = createApp({ checkDatabase: () => checkDatabase(pool, logger), logger });
+const app = createApp({
+  checkDatabase: () => checkDatabase(pool, logger),
+  logger,
+  prisma: createPrisma(pool),
+  jwtSecret: env.JWT_SECRET,
+  secureCookie: env.COOKIE_SECURE,
+});
 
 const server = app.listen(env.PORT, env.HOST, (erro) => {
   if (erro) {

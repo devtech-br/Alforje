@@ -2,10 +2,14 @@ import { expect, it } from 'vitest';
 import { readEnv } from './env.ts';
 
 const DATABASE_URL = 'postgresql://usuario:senha@localhost:5432/banco';
+const JWT_SECRET = 'um-segredo-de-teste-com-mais-de-32-letras';
+const MINIMO = { DATABASE_URL, JWT_SECRET };
 
-it('usa os valores padrão quando só o banco foi informado', () => {
-  expect(readEnv({ DATABASE_URL })).toEqual({
+it('usa os valores padrão quando só o obrigatório foi informado', () => {
+  expect(readEnv(MINIMO)).toEqual({
     DATABASE_URL,
+    JWT_SECRET,
+    COOKIE_SECURE: true,
     HOST: '127.0.0.1',
     PORT: 3000,
     LOG_LEVEL: 'info',
@@ -13,7 +17,7 @@ it('usa os valores padrão quando só o banco foi informado', () => {
 });
 
 it('converte a porta para número', () => {
-  expect(readEnv({ DATABASE_URL, PORT: '4000' }).PORT).toBe(4000);
+  expect(readEnv({ ...MINIMO, PORT: '4000' }).PORT).toBe(4000);
 });
 
 it('diz qual variável está faltando', () => {
@@ -33,6 +37,16 @@ it('não mostra o valor errado, que pode ser um segredo', () => {
 });
 
 it('recusa HOST vazio, que abriria a API para toda a rede', () => {
-  expect(() => readEnv({ DATABASE_URL, HOST: '' })).toThrow(/HOST/);
-  expect(() => readEnv({ DATABASE_URL, HOST: '  ' })).toThrow(/HOST/);
+  expect(() => readEnv({ ...MINIMO, HOST: '' })).toThrow(/HOST/);
+  expect(() => readEnv({ ...MINIMO, HOST: '  ' })).toThrow(/HOST/);
+});
+
+it('recusa um segredo curto, que alguém poderia adivinhar', () => {
+  expect(() => readEnv({ DATABASE_URL })).toThrow(/JWT_SECRET/);
+  expect(() => readEnv({ DATABASE_URL, JWT_SECRET: 'curto' })).toThrow(/JWT_SECRET/);
+});
+
+it('entende "false" como falso no COOKIE_SECURE', () => {
+  expect(readEnv({ ...MINIMO, COOKIE_SECURE: 'false' }).COOKIE_SECURE).toBe(false);
+  expect(() => readEnv({ ...MINIMO, COOKIE_SECURE: 'talvez' })).toThrow(/COOKIE_SECURE/);
 });
