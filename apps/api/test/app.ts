@@ -8,6 +8,7 @@ type TestAppOptions = {
   checkDatabase?: () => Promise<boolean>;
   logger?: Logger;
   prisma?: PrismaClient;
+  secureCookie?: boolean;
 };
 
 /**
@@ -18,12 +19,13 @@ export function createTestApp({
   checkDatabase = async () => true,
   logger = createLogger('silent'),
   prisma = createPrisma(createPool('postgresql://ninguem:nada@127.0.0.1:1/nada', logger)),
+  secureCookie = true,
 }: TestAppOptions = {}) {
   return createApp({
     checkDatabase,
     logger,
     prisma,
     jwtSecret: 'segredo-usado-so-nos-testes-da-api',
-    secureCookie: true,
+    secureCookie,
   });
 }

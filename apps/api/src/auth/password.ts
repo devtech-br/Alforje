@@ -1,4 +1,4 @@
-import { compare, hash } from 'bcryptjs';
+import { compare, hash, truncates } from 'bcryptjs';
 
 // O bcrypt é lento de propósito: quem roubar o banco leva muito tempo para testar cada
 // senha. Cada ponto a mais no custo dobra esse tempo, também para quem está entrando.
@@ -18,5 +18,6 @@ export async function verifyPassword(
   passwordHash: string | null,
 ): Promise<boolean> {
   const matches = await compare(password, passwordHash ?? NOBODY_HASH);
-  return matches && passwordHash !== null;
+  // O bcrypt só lê 72 bytes. Sem o truncates, a senha certa com texto sobrando entraria.
+  return matches && passwordHash !== null && !truncates(password);
 }

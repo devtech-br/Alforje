@@ -50,3 +50,9 @@ it('entende "false" como falso no COOKIE_SECURE', () => {
   expect(readEnv({ ...MINIMO, COOKIE_SECURE: 'false' }).COOKIE_SECURE).toBe(false);
   expect(() => readEnv({ ...MINIMO, COOKIE_SECURE: 'talvez' })).toThrow(/COOKIE_SECURE/);
 });
+
+it('recusa o segredo de exemplo fora do computador do leitor', () => {
+  const exemplo = { DATABASE_URL, JWT_SECRET: 'segredo-de-exemplo-so-para-o-seu-computador' };
+  expect(readEnv({ ...exemplo, COOKIE_SECURE: 'false' }).JWT_SECRET).toBe(exemplo.JWT_SECRET);
+  expect(() => readEnv({ ...exemplo, COOKIE_SECURE: 'true' })).toThrow(/JWT_SECRET/);
+});

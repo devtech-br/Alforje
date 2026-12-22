@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { hashSync } from 'bcryptjs';
 import request, { type Response } from 'supertest';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp } from '../../test/app.ts';
 import { clearDatabase, openTestDatabase } from '../../test/database.ts';
 import { createUser } from '../../test/factories/index.ts';
@@ -29,6 +29,30 @@ const setCookie = (resposta: Response) => resposta.get('Set-Cookie')?.[0] ?? '';
 const cookieOf = (resposta: Response) => setCookie(resposta).split(';')[0] ?? '';
 const fields = (resposta: Response) =>
   resposta.body.error.details.map((detalhe: { field: string }) => detalhe.field);
+
+/** Faz de conta que os tokens já encerrados foram encerrados há um minuto. */
+const ageRevokedTokens = () =>
+  prisma.refreshToken.updateMany({
+    where: { revokedAt: { not: null } },
+    data: { revokedAt: new Date(Date.now() - 60_000) },
+  });
+
+/** Trava os tokens no banco, dispara as requisições e só solta quando todas estão na fila. */
+async function holdingTokens(send: () => PromiseLike<Response>[]): Promise<Response[]> {
+  let respostas: Promise<Response[]> | undefined;
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM refresh_tokens FOR UPDATE`;
+    const requisicoes = send();
+    respostas = Promise.all(requisicoes);
+    await vi.waitFor(async () => {
+      const [fila] = await prisma.$queryRaw<{ total: number }[]>`
+        SELECT count(*)::int AS total FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+      expect(fila?.total).toBe(requisicoes.length);
+    }, 4_000);
+  });
+  return respostas ?? [];
+}
 
 describe('POST /auth/register', () => {
   it('cria a conta e já deixa a pessoa dentro', async () => {
@@ -153,8 +177,33 @@ describe('POST /auth/login', () => {
     expect(cookie).toContain('Secure');
     expect(cookie).toContain('SameSite=Strict');
     expect(cookie).toContain('Path=/api/v1/auth');
-    expect(cookie).toContain(`Max-Age=${7 * 24 * 60 * 60}`);
+    expect(cookie).toMatch(/Max-Age=604800;/); // 7 dias, em segundos
     expect(resposta.get('Cache-Control')).toBe('no-store');
+  });
+
+  it('abre uma sessão de 7 dias', async () => {
+    await createAna();
+    await login(ANA.email);
+    const { expiresAt } = await prisma.refreshToken.findFirstOrThrow();
+    const dias = (expiresAt.getTime() - Date.now()) / (24 * 60 * 60_000);
+    expect(dias).toBeCloseTo(7, 2);
+  });
+
+  it('não aceita a senha certa com texto sobrando depois dos 72 bytes', async () => {
+    const senha = `a1${'x'.repeat(70)}`;
+    await createAna({ passwordHash: hashSync(senha, 4) });
+    expect((await login(ANA.email, senha)).status).toBe(200);
+    expect((await login(ANA.email, `${senha}sobra`)).status).toBe(401);
+  });
+
+  it('manda o cookie sem o Secure quando a configuração pede', async () => {
+    await createAna();
+    const local = createTestApp({ prisma, secureCookie: false });
+    const resposta = await request(local)
+      .post('/api/v1/auth/login')
+      .send({ email: ANA.email, password: PASSWORD });
+    expect(setCookie(resposta)).toContain('HttpOnly');
+    expect(setCookie(resposta)).not.toContain('Secure');
   });
 
   it('guarda no banco só o hash do refresh token', async () => {
@@ -192,7 +241,9 @@ describe('POST /auth/refresh', () => {
   it('dá só um token novo quando duas abas renovam juntas, sem derrubar a sessão', async () => {
     await createAna();
     const cookie = cookieOf(await login(ANA.email));
-    const respostas = await Promise.all([refresh(cookie), refresh(cookie)]);
+    // O teste segura a linha do token no banco até as duas requisições estarem esperando
+    // por ela. Assim, elas chegam juntas de verdade, e não por sorte.
+    const respostas = await holdingTokens(() => [refresh(cookie), refresh(cookie)]);
     expect(respostas.map(({ status }) => status).sort()).toEqual([200, 401]);
     const boa = respostas.find(({ status }) => status === 200);
     expect((await refresh(cookieOf(boa as Response))).status).toBe(200);
@@ -203,10 +254,7 @@ describe('POST /auth/refresh', () => {
     await createAna();
     const roubado = cookieOf(await login(ANA.email));
     const atual = cookieOf(await refresh(roubado));
-    await prisma.refreshToken.updateMany({
-      where: { revokedAt: { not: null } },
-      data: { revokedAt: new Date(Date.now() - 60_000) },
-    });
+    await ageRevokedTokens();
     expect((await refresh(roubado)).status).toBe(401);
     expect((await refresh(atual)).status).toBe(401);
   });
@@ -225,6 +273,9 @@ describe('POST /auth/refresh', () => {
     const cookie = cookieOf(await login(ANA.email));
     await prisma.user.updateMany({ data: { status: 'BLOQUEADO' } });
     expect((await refresh(cookie)).status).toBe(403);
+    // O token não foi trocado: se a conta for liberada, a sessão continua de onde estava.
+    await prisma.user.updateMany({ data: { status: 'ATIVO' } });
+    expect((await refresh(cookie)).status).toBe(200);
   });
 
   it('usa o papel atual da pessoa, e não o de quando ela entrou', async () => {
@@ -260,8 +311,26 @@ describe('POST /auth/logout', () => {
     const celular = cookieOf(await login(ANA.email));
     const notebook = cookieOf(await login(ANA.email));
     await logout(celular);
-    await refresh(celular); // nem se o cookie antigo for usado de novo
+    await ageRevokedTokens();
+    await refresh(celular); // nem se o cookie antigo for usado de novo, muito depois
     expect((await refresh(notebook)).status).toBe(200);
+  });
+
+  it('encerra a sessão mesmo que o token deste aparelho já tenha sido trocado', async () => {
+    // Acontece quando alguém copiou o cookie e renovou antes do dono.
+    await createAna();
+    const antigo = cookieOf(await login(ANA.email));
+    const trocado = cookieOf(await refresh(antigo));
+    const maisNovo = cookieOf(await refresh(trocado));
+    await logout(antigo);
+    expect((await refresh(maisNovo)).status).toBe(401);
+  });
+
+  it('encerra a sessão mesmo que uma renovação chegue no mesmo instante', async () => {
+    await createAna();
+    const cookie = cookieOf(await login(ANA.email));
+    await holdingTokens(() => [refresh(cookie), logout(cookie)]);
+    expect(await prisma.refreshToken.count({ where: { revokedAt: null } })).toBe(0);
   });
 
   it('funciona também para quem já saiu', async () => {
@@ -286,6 +355,13 @@ describe('GET /me', () => {
     const resposta = await request(app).get('/api/v1/me');
     expect(resposta.status).toBe(401);
     expect(resposta.body.error.code).toBe('UNAUTHENTICATED');
+  });
+
+  it('responde 403 quando a conta foi bloqueada depois do login', async () => {
+    await createAna();
+    const { accessToken } = (await login(ANA.email)).body;
+    await prisma.user.updateMany({ data: { status: 'BLOQUEADO' } });
+    expect((await me(accessToken)).status).toBe(403);
   });
 
   it('responde 401 quando a conta não existe mais', async () => {

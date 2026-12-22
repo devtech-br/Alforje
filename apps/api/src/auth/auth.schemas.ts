@@ -1,7 +1,5 @@
+import { truncates } from 'bcryptjs';
 import { z } from 'zod';
-
-const BCRYPT_MAX_BYTES = 72;
-const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
 // "Ana@X.com " e "ana@x.com" são a mesma pessoa. O texto é arrumado antes de ser conferido.
 const email = z
@@ -26,7 +24,7 @@ export const registerSchema = z.object({
     .regex(/\p{L}/u, 'A senha precisa de pelo menos uma letra.')
     .regex(/[0-9]/, 'A senha precisa de pelo menos um número.')
     // O bcrypt ignora o que passa de 72 bytes. Uma letra com acento ocupa 2.
-    .refine((text) => byteLength(text) <= BCRYPT_MAX_BYTES, 'A senha é longa demais.'),
+    .refine((text) => !truncates(text), 'A senha é longa demais.'),
 });
 
 // No login, as regras da senha ficam de fora: ou ela é a certa, ou não é.

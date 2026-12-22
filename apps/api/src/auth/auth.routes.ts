@@ -58,7 +58,6 @@ export function authRoutes({ prisma, jwtSecret, secureCookie }: AuthDependencies
 
   router.post('/auth/refresh', async (req, res) => {
     const { token, user } = await renewSession(prisma, readRefreshToken(req));
-    assertNotBlocked(user);
     await sendSession(res, user, token);
   });
 
@@ -71,6 +70,7 @@ export function authRoutes({ prisma, jwtSecret, secureCookie }: AuthDependencies
   router.get('/me', requireAuth(jwtSecret), async (_req, res) => {
     const user = await prisma.user.findUnique({ where: { id: currentUser(res).id } });
     if (!user) throw unauthenticated(); // a conta foi apagada depois que o token saiu
+    assertNotBlocked(user);
     res.json({ user: toPublicUser(user) });
   });
 
