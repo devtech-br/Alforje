@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, recuperação de senha, bairros, endereços, lojas, cardápio, imagens, carrinho, pedidos, pagamento simulado, entregas e avaliações. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, recuperação de senha, bairros, endereços, lojas, cardápio, imagens, carrinho, pedidos, pagamento simulado, entregas, avaliações e administração. O site ainda está sendo construído.
 
 ## O que você precisa ter instalado
 
@@ -337,6 +337,22 @@ curl -s -X POST http://localhost:3000/api/v1/orders/COLE_O_ID_DO_PEDIDO/review \
 | `GET /api/v1/stores/:slug/reviews` | lista as avaliações da loja, sem exigir login; aceita `page` e `pageSize` |
 
 Cada pedido recebe uma avaliação só, e ela não muda depois. O prazo vai até o fim do sétimo dia depois da entrega, no horário de Brasília. A nota média da loja muda na mesma hora. A lista é aberta, e por isso mostra só o primeiro nome de quem avaliou.
+
+### Administração
+
+Entre como `admin01@example.com` e use o token dele. Não existe tela para isto: só as rotas.
+
+| Rota                                    | O que faz                                             |
+| --------------------------------------- | ----------------------------------------------------- |
+| `POST /api/v1/admin/stores/:id/approve` | aprova uma loja nova: `PENDENTE` → `ATIVA`            |
+| `POST /api/v1/admin/stores/:id/block`   | `ATIVA` → `BLOQUEADA`                                 |
+| `POST /api/v1/admin/stores/:id/unblock` | `BLOQUEADA` → `ATIVA`                                 |
+| `POST /api/v1/admin/users/:id/block`    | `ATIVO` → `BLOQUEADO`, e encerra as sessões da pessoa |
+| `POST /api/v1/admin/users/:id/unblock`  | `BLOQUEADO` → `ATIVO`                                 |
+
+Uma loja bloqueada some da lista e não recebe pedidos novos, mas os que já existem seguem até o fim. Uma pessoa bloqueada não entra mais. Se ela já estava dentro, o token de acesso dela ainda vale por até 15 minutos.
+
+As mesmas rotas servem para ver a diferença entre dois erros: sem token, a resposta é 401; com o token de um cliente, é 403.
 
 ### Começar de novo
 
