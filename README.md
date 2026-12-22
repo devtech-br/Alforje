@@ -172,7 +172,7 @@ curl -s -X POST http://localhost:3000/api/v1/my-store/logo \
   --data-binary @logo.png
 ```
 
-O `@` manda o conteúdo do arquivo, e não o nome dele. No Postman, use a aba **Body**, opção **binary**.
+O `@` manda o conteúdo do arquivo, e não o nome dele. No Postman, use a aba **Body**, opção **binary**. O `curl -F` e a opção **form-data** não servem aqui: eles embrulham o arquivo num formulário, e a API recusa.
 
 | Rota                                         | O que faz                           |
 | -------------------------------------------- | ----------------------------------- |
@@ -180,11 +180,11 @@ O `@` manda o conteúdo do arquivo, e não o nome dele. No Postman, use a aba **
 | `POST /api/v1/my-store/menu/items/:id/photo` | põe ou troca a foto do item         |
 | `GET /api/v1/images/:name`                   | mostra uma imagem, sem exigir login |
 
-A API aceita JPG, PNG e WebP de até 2 MB e 25 milhões de pixels. Ela abre a imagem e cria outra em WebP, com no máximo 1024 pixels de lado e sem os dados escondidos da foto, como o lugar onde ela foi tirada.
+A API aceita JPG, PNG e WebP de até 2 MB e 25 milhões de pixels. Ela abre a imagem e cria outra em WebP, com no máximo 1024 pixels de lado e sem os dados escondidos da foto, como o lugar onde ela foi tirada. Se a foto do seu celular passar de 2 MB, diminua antes de enviar.
 
 A resposta traz o endereço da imagem no `logoUrl` da loja ou no `photoUrl` do item. Para ver no navegador, junte com o começo: `http://localhost:3000` + o endereço. Quem ainda não tem imagem mostra `null`, como todas as lojas da cidade de exemplo.
 
-As imagens ficam na pasta `apps/api/uploads`. Para mudar de lugar, use a `UPLOAD_DIR` do `.env`.
+As imagens ficam na pasta `apps/api/uploads`. Para mudar de lugar, use a `UPLOAD_DIR` do `.env`. Se a pasta nova ficar dentro do projeto, ponha o nome dela no `.gitignore`, para as imagens não irem para o Git.
 
 ### Começar de novo
 

@@ -8,11 +8,17 @@ import { cleanImage, invalidImage } from './clean-image.ts';
  */
 export const readUpload = raw({
   limit: '2mb',
-  type: () => true, // o Content-Type é só o que a pessoa diz; quem confere é o cleanImage
+  // Lê qualquer Content-Type, porque ele é só o que a pessoa diz: quem confere é o cleanImage.
+  // A exceção é o JSON, que o express.json do app.ts já leu antes de chegar aqui.
+  type: () => true,
 });
 
 /** Os bytes que o readUpload leu. */
 export function uploadedBytes(req: Request): Buffer {
+  // O curl -F e os formulários da web embrulham o arquivo junto com outros textos.
+  if (req.is('multipart/form-data')) {
+    throw invalidImage('Mande só o arquivo no corpo da requisição, sem formulário.');
+  }
   const body: unknown = req.body;
   if (!Buffer.isBuffer(body)) throw invalidImage(); // sem corpo, ou um JSON
   return body;
@@ -20,8 +26,8 @@ export function uploadedBytes(req: Request): Buffer {
 
 /**
  * Guarda a imagem nova e apaga a antiga. O disco não participa da transação do banco, então
- * a ordem importa: primeiro o arquivo novo, depois o banco e só no fim o arquivo antigo. Em
- * nenhum momento o banco aponta para um arquivo que não existe.
+ * a ordem importa: primeiro o arquivo novo, depois o banco e só no fim o arquivo antigo.
+ * Assim, se algo falhar no meio, a imagem antiga continua no lugar.
  *
  * O "record" grava o nome novo no banco e devolve o antigo, junto com a resposta da rota.
  */

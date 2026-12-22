@@ -31,9 +31,6 @@ export async function cleanImage(upload: Buffer): Promise<Buffer> {
   }
 }
 
-export const invalidImage = () =>
-  new AppError(
-    422,
-    'INVALID_IMAGE',
-    'Envie uma imagem JPG, PNG ou WebP que abra normalmente, com até 25 milhões de pixels.',
-  );
+export const invalidImage = (
+  message = 'Envie uma imagem JPG, PNG ou WebP que abra normalmente, com até 25 milhões de pixels.',
+) => new AppError(422, 'INVALID_IMAGE', message);

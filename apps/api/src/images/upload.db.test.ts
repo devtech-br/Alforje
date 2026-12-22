@@ -98,9 +98,16 @@ describe('os arquivos no disco', () => {
   });
 
   it('sobra um arquivo só quando dois envios chegam juntos', async () => {
-    await holdingRow(prisma, 'stores', loja.id, () => [upload(LOGO), upload(LOGO)]);
+    const enviarDuas = (url: string) =>
+      holdingRow(prisma, 'stores', loja.id, () => [upload(url), upload(url)]);
+
+    await enviarDuas(LOGO);
     const { logoPath } = await prisma.store.findUniqueOrThrow({ where: { id: loja.id } });
     expect(images.files()).toEqual([logoPath]);
+
+    await enviarDuas(photoOf(item.id));
+    const { photoPath } = await prisma.menuItem.findUniqueOrThrow({ where: { id: item.id } });
+    expect(images.files().sort()).toEqual([logoPath, photoPath].sort());
   });
 
   it('apagar o item apaga a foto', async () => {
@@ -156,6 +163,18 @@ describe('o que a API recusa, sem guardar nada', () => {
       expect(resposta.status).toBe(422);
       expect(resposta.body.error.code).toBe('INVALID_IMAGE');
     }
+  });
+
+  it('422 para um formulário, explicando como mandar', async () => {
+    const resposta = await request(app)
+      .post(LOGO)
+      .auth(token, { type: 'bearer' })
+      .attach('logo', png, 'logo.png');
+    expect(resposta.status).toBe(422);
+    expect(resposta.body.error).toMatchObject({
+      code: 'INVALID_IMAGE',
+      message: expect.stringContaining('sem formulário'),
+    });
   });
 
   it('413 acima de 2 MB', async () => {
