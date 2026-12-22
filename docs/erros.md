@@ -14,6 +14,7 @@ Os erros da API saem no mesmo formato:
 | ------ | --------------------------- | ------------------------------------------------------------------------------------------ |
 | 400    | `BAD_REQUEST`               | a requisição é inválida, como um endereço malformado                                       |
 | 400    | `INVALID_JSON`              | o corpo não é um JSON válido                                                               |
+| 400    | `INVALID_RESET_LINK`        | o link de trocar a senha venceu, já foi usado ou não existe; é preciso pedir outro         |
 | 401    | `INVALID_CREDENTIALS`       | e-mail ou senha errados no login; não diz qual dos dois                                    |
 | 401    | `SESSION_EXPIRED`           | o refresh token venceu, já foi usado ou não existe; é preciso entrar de novo               |
 | 401    | `UNAUTHENTICATED`           | a rota exige login, e o token de acesso faltou, venceu ou é falso                          |

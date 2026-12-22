@@ -5,6 +5,7 @@ import { createPool } from '../src/db/pool.ts';
 import { createPrisma, type PrismaClient } from '../src/db/prisma.ts';
 import { createDiskStorage, type ImageStorage } from '../src/images/image-storage.ts';
 import { createLogger } from '../src/logging/logger.ts';
+import type { Mailer } from '../src/mail/mailer.ts';
 
 const JWT_SECRET = 'segredo-usado-so-nos-testes-da-api';
 
@@ -12,8 +13,10 @@ type TestAppOptions = {
   checkDatabase?: () => Promise<boolean>;
   images?: ImageStorage;
   logger?: Logger;
+  mailer?: Mailer | null;
   prisma?: PrismaClient;
   secureCookie?: boolean;
+  siteUrl?: string;
 };
 
 /**
@@ -27,14 +30,19 @@ export function createTestApp({
   images = createDiskStorage('/pasta-que-nao-existe', logger),
   prisma = createPrisma(createPool('postgresql://ninguem:nada@127.0.0.1:1/nada', logger)),
   secureCookie = true,
+  // Um correio que aceita tudo e não entrega nada.
+  mailer = { send: async () => {} },
+  siteUrl = 'http://localhost:5173',
 }: TestAppOptions = {}) {
   return createApp({
     checkDatabase,
     images,
     logger,
+    mailer,
     prisma,
     jwtSecret: JWT_SECRET,
     secureCookie,
+    siteUrl,
   });
 }
 

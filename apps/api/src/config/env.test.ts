@@ -14,6 +14,9 @@ it('usa os valores padrão quando só o obrigatório foi informado', () => {
     PORT: 3000,
     LOG_LEVEL: 'info',
     UPLOAD_DIR: 'uploads',
+    SITE_URL: 'http://localhost:5173',
+    SMTP_HOST: '',
+    SMTP_PORT: 1025,
   });
 });
 
@@ -65,4 +68,11 @@ it('recusa o segredo de exemplo fora do computador do leitor', () => {
 it('deixa os comandos do banco rodarem sem o segredo do login, que eles não usam', () => {
   expect(readDatabaseEnv({ DATABASE_URL })).toEqual({ DATABASE_URL, LOG_LEVEL: 'info' });
   expect(() => readDatabaseEnv({})).toThrow(/DATABASE_URL/);
+});
+
+it('guarda só o começo do endereço do site, sem a barra do fim', () => {
+  const siteUrl = (SITE_URL: string) => readEnv({ ...MINIMO, SITE_URL }).SITE_URL;
+  expect(siteUrl('https://alforje.example/')).toBe('https://alforje.example');
+  expect(() => siteUrl('alforje.example')).toThrow(/SITE_URL/);
+  expect(() => siteUrl('javascript:alert(1)')).toThrow(/SITE_URL/);
 });

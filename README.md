@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio, imagens, carrinho, pedidos, pagamento simulado, entregas e avaliações. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, recuperação de senha, bairros, endereços, lojas, cardápio, imagens, carrinho, pedidos, pagamento simulado, entregas e avaliações. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -82,6 +82,31 @@ curl -s http://localhost:3000/api/v1/me -H 'Authorization: Bearer COLE_O_TOKEN_A
 | `GET /api/v1/me`             | mostra os dados de quem está na conta                    |
 
 Se você já tinha o projeto antes destas rotas, copie para o seu `.env` as linhas `JWT_SECRET` e `COOKIE_SECURE` do `.env.example`. Sem o `JWT_SECRET`, a API não liga.
+
+### Esqueci a senha
+
+A API manda um link para o e-mail da conta. No seu computador, o e-mail cai na caixa de teste, em http://localhost:8025, e nunca chega a ninguém de verdade.
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/auth/forgot-password \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"cliente01@example.com"}'
+```
+
+A tela de trocar a senha ainda não existe. Enquanto isso, copie do e-mail o que vem depois de `#token=` e troque pela linha de comando:
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/auth/reset-password \
+  -H 'Content-Type: application/json' \
+  -d '{"token":"COLE_O_TOKEN_DO_LINK","password":"outra-senha-9"}'
+```
+
+| Rota                                | O que faz                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| `POST /api/v1/auth/forgot-password` | manda o link; responde 202, sem corpo, mesmo se o e-mail não tiver conta |
+| `POST /api/v1/auth/reset-password`  | troca a senha e encerra as sessões da pessoa em todos os aparelhos       |
+
+O link vale por 30 minutos e uma vez só. As duas rotas só existem se o `SMTP_HOST` estiver no `.env`: vazio, ele desliga a função. O endereço do link vem da `SITE_URL`.
 
 ### Bairros e endereços
 

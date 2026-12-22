@@ -23,6 +23,14 @@ const envSchema = databaseEnvSchema
     COOKIE_SECURE: z.stringbool({ truthy: ['true'], falsy: ['false'] }).default(true),
     // A pasta das imagens enviadas. Sem "/" no começo, fica dentro de apps/api.
     UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
+    // O endereço do site, sem nada depois do domínio. Vai nos links dos e-mails.
+    SITE_URL: z
+      .url({ protocol: /^https?$/ })
+      .default('http://localhost:5173')
+      .transform((url) => new URL(url).origin),
+    // O servidor que manda os e-mails. Vazio desliga o "esqueci a senha".
+    SMTP_HOST: z.string().trim().default(''),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
   })
   .refine((env) => !env.COOKIE_SECURE || !env.JWT_SECRET.startsWith(EXAMPLE_SECRET_PREFIX), {
     path: ['JWT_SECRET'],

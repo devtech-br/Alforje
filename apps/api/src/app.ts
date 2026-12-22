@@ -12,9 +12,11 @@ import { healthRoutes } from './health/health.routes.ts';
 import { imageRoutes } from './images/image.routes.ts';
 import type { ImageStorage } from './images/image-storage.ts';
 import { requestLogger } from './logging/request-logger.ts';
+import type { Mailer } from './mail/mailer.ts';
 import { menuRoutes } from './menu/menu.routes.ts';
 import { orderRoutes } from './orders/order.routes.ts';
 import { storeOrderRoutes } from './orders/store-order.routes.ts';
+import { passwordResetRoutes } from './password-reset/password-reset.routes.ts';
 import { paymentRoutes } from './payments/payment.routes.ts';
 import { reviewRoutes } from './reviews/review.routes.ts';
 import { myStoreRoutes } from './stores/my-store.routes.ts';
@@ -25,11 +27,15 @@ type AppDependencies = {
   /** Onde ficam os logos das lojas e as fotos dos itens. */
   images: ImageStorage;
   logger: Logger;
+  /** Quem manda os e-mails. null desliga o "esqueci a senha". */
+  mailer: Mailer | null;
   prisma: PrismaClient;
   /** Assina os tokens de acesso. Quem tiver este texto consegue se passar por qualquer um. */
   jwtSecret: string;
   /** Se o cookie da sessão só pode viajar por HTTPS. */
   secureCookie: boolean;
+  /** O endereço do site, para os links dos e-mails: "http://localhost:5173". */
+  siteUrl: string;
 };
 
 /**
@@ -42,9 +48,11 @@ export function createApp({
   checkDatabase,
   images,
   logger,
+  mailer,
   prisma,
   jwtSecret,
   secureCookie,
+  siteUrl,
 }: AppDependencies) {
   const app = express();
 
@@ -54,6 +62,7 @@ export function createApp({
 
   app.use(healthRoutes(checkDatabase));
   app.use('/api/v1', authRoutes({ prisma, jwtSecret, secureCookie }));
+  app.use('/api/v1', passwordResetRoutes({ prisma, mailer, siteUrl }));
   app.use('/api/v1', districtRoutes(prisma));
   app.use('/api/v1', addressRoutes({ prisma, jwtSecret }));
   app.use('/api/v1', storeRoutes({ prisma, jwtSecret }));

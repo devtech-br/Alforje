@@ -4,6 +4,7 @@
 // e o banco guarda só o hash dele: quem copiar o banco não consegue entrar na conta de
 // ninguém. Cada token vale uma vez: ao renovar, ele é trocado por outro.
 import { createHash, randomBytes } from 'node:crypto';
+import { lockUser } from '../access/lock-user.ts';
 import { AppError } from '../errors/app-error.ts';
 import type { PrismaClient } from '../db/prisma.ts';
 import type { Prisma, User } from '../generated/prisma/client.ts';
@@ -60,6 +61,9 @@ export async function renewSession(
   assertNotBlocked(current.user);
 
   const next = await prisma.$transaction(async (tx) => {
+    // A pessoa primeiro: se ela estiver trocando a senha agora, a renovação espera, e esta
+    // sessão já terá terminado. Sem isso, o token novo escaparia do "sair de todos".
+    await lockUser(tx, current.userId);
     // O "revokedAt: null" decide quem chegou primeiro: se duas requisições tentarem ao
     // mesmo tempo, o banco faz a segunda esperar, e ela não encontra mais nada para mudar.
     const { count } = await tx.refreshToken.updateMany({
@@ -101,7 +105,10 @@ export async function endSession(prisma: PrismaClient, token: string): Promise<v
 }
 
 /** Tira a pessoa de todos os aparelhos. */
-export async function endAllSessions(prisma: PrismaClient, userId: string): Promise<void> {
+export async function endAllSessions(
+  prisma: PrismaClient | Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
   await prisma.refreshToken.updateMany({
     where: { userId, revokedAt: null },
     data: { revokedAt: new Date() },
