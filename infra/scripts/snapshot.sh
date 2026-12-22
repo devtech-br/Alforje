@@ -97,10 +97,34 @@ trap limpar_se_falhar EXIT
 # 1. Copia o último commit (só arquivos versionados).
 git -C "$raiz" archive --format=tar HEAD | tar -x -C "$destino"
 
+# Tira um comando do "scripts" do package.json. Quem mexe no JSON é o Node, que entende o
+# formato; com sed, uma vírgula fora do lugar estragaria o arquivo.
+tirar_comando() {
+  node -e '
+    const fs = require("node:fs");
+    const [arquivo, comando] = process.argv.slice(1);
+    const pacote = JSON.parse(fs.readFileSync(arquivo, "utf8"));
+    if (!pacote.scripts?.[comando]) process.exit(3);
+    delete pacote.scripts[comando];
+    fs.writeFileSync(arquivo, JSON.stringify(pacote, null, 2) + "\n");
+  ' "$destino/package.json" "$1"
+}
+
 # 2. Remove o que o perfil manda tirar (uma entrada por linha; # inicia comentário).
 while IFS= read -r linha || [[ -n "$linha" ]]; do
   caminho="$(aparar "${linha%%#*}")"
   [[ -z "$caminho" ]] && continue
+  if [[ "$caminho" == comando:* ]]; then
+    comando="$(aparar "${caminho#comando:}")"
+    codigo=0
+    tirar_comando "$comando" || codigo=$?
+    case $codigo in
+      0) echo "removido: comando '$comando'" ;;
+      3) echo "aviso: o comando '$comando' não existe nesta versão; nada a remover" ;;
+      *) erro "não consegui mudar o package.json" ;;
+    esac
+    continue
+  fi
   alvo="$destino/$caminho"
   if [[ ! -e "$alvo" && ! -L "$alvo" ]]; then
     echo "aviso: '$caminho' não existe nesta versão; nada a remover"

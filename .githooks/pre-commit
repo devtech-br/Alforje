@@ -1,0 +1,6 @@
+#!/bin/sh
+# O Git roda este arquivo antes de cada commit. Se ele falhar, o commit não acontece.
+# Para ligar, rode uma vez na raiz do projeto: git config core.hooksPath .githooks
+set -e
+npm run --silent lint
+npm run --silent format:check

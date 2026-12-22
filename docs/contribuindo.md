@@ -75,11 +75,27 @@ Essas versões são geradas pelo script `infra/scripts/snapshot.sh`, a partir do
 
 Cada parte da API tem um arquivo `.docs.ts` ao lado das rotas. Ele descreve o que aparece em `/docs`. Ao criar ou mudar uma rota, mude a descrição junto: os testes comparam cada resposta da API com ela, e falham com a mensagem "Fora da documentação" se algo não bater.
 
+## Conferência antes de cada commit
+
+O Git pode rodar o lint e a formatação sozinho antes de cada commit, e barrar o commit se algo falhar. Para ligar, rode uma vez na raiz do projeto:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Para desligar: `git config --unset core.hooksPath`.
+
+## Licenças das bibliotecas
+
+O `npm run licenses` olha a licença de cada biblioteca instalada. As permitidas estão no começo do `infra/scripts/confere-licencas.js`. Uma licença com mais condições só entra para um pacote específico, com o motivo escrito ao lado.
+
 ## Antes de abrir um pull request
 
 - [ ] `npm run lint` sem erros
 - [ ] `npm run format:check` sem avisos
 - [ ] `npm run typecheck` sem erros
-- [ ] `npm test` passando (com o banco no ar: `docker compose up -d`)
+- [ ] `npm test` passando (com o banco e a caixa de e-mail no ar: `docker compose up -d`)
+- [ ] `npm run test:coverage` sem ficar abaixo do mínimo
+- [ ] `npm run licenses` sem reclamar, se você instalou alguma biblioteca
 - [ ] `npm run test:snapshot` passando
 - [ ] Nenhum segredo, senha ou dado real no código

@@ -36,8 +36,11 @@ cp "$script" "$repo/infra/scripts/snapshot.sh"
 echo "ci" >"$repo/.github/workflows/ci.yml"
 echo "codigo" >"$repo/src/app.ts"
 echo "config" >"$repo/eslint.config.js"
+printf '{\n  "name": "teste",\n  "scripts": {\n    "dev": "a",\n    "lint": "b",\n    "lint:fix": "c"\n  }\n}\n' \
+  >"$repo/package.json"
 printf '# comentário\n  .github/workflows  \neslint.config.js  # com comentário no fim\nnao-existe.txt\n' \
   >"$repo/infra/scripts/perfis/teste.txt"
+printf 'comando: lint:fix  # com comentário\ncomando: nao-existe\n' >"$repo/infra/scripts/perfis/comando.txt"
 echo "../fora" >"$repo/infra/scripts/perfis/perigoso.txt"
 echo "link/alvo.txt" >"$repo/infra/scripts/perfis/link.txt"
 git -C "$repo" init --quiet
@@ -52,6 +55,12 @@ confere "remove o arquivo listado (com comentário na linha)" test ! -e "$tmp/sa
 confere "não copia arquivos fora do Git (.env)" test ! -e "$tmp/saida/.env"
 confere "cria repositório com um único commit" \
   test "$(git -C "$tmp/saida" rev-list --count HEAD)" = "1"
+
+# "comando:" tira um atalho do package.json, e não um arquivo
+(cd "$repo" && bash infra/scripts/snapshot.sh comando "$tmp/comando" >"$tmp/comando.log")
+confere "tira o comando do package.json, e só ele" \
+  test "$(node -p "Object.keys(require('$tmp/comando/package.json').scripts).join()")" = "dev,lint"
+confere "avisa quando o comando não existe" grep -q "aviso: .*'nao-existe'" "$tmp/comando.log"
 
 # 2. Entradas inválidas devem ser recusadas
 mkdir -p "$tmp/cheia" && echo x >"$tmp/cheia/x"

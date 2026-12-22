@@ -2,6 +2,20 @@
 # O leitor recebe o app pronto, com o banco e a caixa de e-mail de teste subindo pelo
 # docker-compose.yml, e monta a pipeline de CI/CD ao longo do livro.
 # Uma entrada por linha: arquivo ou pasta, relativo à raiz do repositório.
+# "comando: nome" tira um comando do package.json.
 
 # Pipeline de CI/CD e automações do GitHub
 .github
+
+# Lint e formatação: o leitor configura
+eslint.config.js
+.prettierrc.json
+.prettierignore
+.githooks
+comando: lint
+comando: format
+comando: format:check
+
+# Cobertura mínima dos testes: o leitor define
+apps/api/vitest.coverage.config.ts
+comando: test:coverage

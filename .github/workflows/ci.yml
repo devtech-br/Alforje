@@ -60,7 +60,13 @@ jobs:
           docker compose ps
 
       - name: Testes (Vitest), com o banco de verdade
-        run: npm test
+        # Os da API também medem a cobertura: abaixo do mínimo, o CI falha.
+        run: |
+          npm run test:coverage
+          npm test --workspace @alforje/shared --workspace @alforje/web
+
+      - name: Licenças das bibliotecas
+        run: npm run licenses
 
       - name: Migrações iguais ao schema do Prisma
         # Falha se alguém mudar o schema.prisma e esquecer de criar a migração.
@@ -76,7 +82,7 @@ jobs:
         run: npm run db:seed
 
       - name: Scripts de shell (ShellCheck)
-        run: shellcheck infra/scripts/*.sh
+        run: shellcheck infra/scripts/*.sh .githooks/*
 
   autoria:
     name: Identidade dos commits
@@ -127,16 +133,16 @@ jobs:
         run: |
           destino="$RUNNER_TEMP/infra-inicio"
           bash infra/scripts/snapshot.sh infra-inicio "$destino"
-          # Confere o conteúdo: sem a pipeline, mas com o app, o compose e o lint.
+          # Confere o conteúdo: com o app e o compose, mas sem o que o leitor vai montar.
           test ! -e "$destino/.github"
+          test ! -e "$destino/eslint.config.js"
+          test ! -e "$destino/.githooks"
           test -f "$destino/docker-compose.yml"
-          test -f "$destino/eslint.config.js"
           test -f "$destino/apps/api/src/server.ts"
           test ! -e "$destino/apps/api/Dockerfile"
           cd "$destino"
           npm ci
-          npm run lint
-          npm run format:check
+          test -z "$(npm pkg get scripts.lint scripts.format scripts.test:coverage | tr -d '{}[:space:]')"
           npm run typecheck
           # Só os testes sem banco: as máquinas macOS do GitHub não têm Docker.
           npm run test:unit
