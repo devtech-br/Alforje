@@ -4,9 +4,15 @@ import { z } from 'zod';
 // administrador. Sem HTTPS (COOKIE_SECURE=false), é o computador do leitor, e pode.
 const EXAMPLE_SECRET_PREFIX = 'segredo-de-exemplo';
 
-const envSchema = z
-  .object({
-    DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//),
+// O que os comandos do banco (db:seed e db:fill) usam.
+const databaseEnvSchema = z.object({
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
+});
+
+// A API usa isso e mais um pouco.
+const envSchema = databaseEnvSchema
+  .extend({
     // 127.0.0.1: só o seu computador acessa. Num container ou na hospedagem, use 0.0.0.0.
     // Vazio não vale: o Node entenderia como "aceite conexões de qualquer lugar".
     HOST: z.string().trim().min(1).default('127.0.0.1'),
@@ -15,20 +21,29 @@ const envSchema = z
     JWT_SECRET: z.string().min(32),
     // Só desligue no seu computador, onde o site não usa HTTPS.
     COOKIE_SECURE: z.stringbool({ truthy: ['true'], falsy: ['false'] }).default(true),
-    LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
   })
   .refine((env) => !env.COOKIE_SECURE || !env.JWT_SECRET.startsWith(EXAMPLE_SECRET_PREFIX), {
     path: ['JWT_SECRET'],
   });
 
+type Source = Record<string, string | undefined>;
 export type Env = z.infer<typeof envSchema>;
 
 /**
  * Lê e confere as variáveis de ambiente. Se algo estiver errado, a API nem liga:
  * é melhor descobrir agora do que no meio de um pedido.
  */
-export function readEnv(source: Record<string, string | undefined>): Env {
-  const result = envSchema.safeParse(source);
+export function readEnv(source: Source): Env {
+  return read(envSchema, source);
+}
+
+/** Só o que é do banco. Assim, criar a cidade de exemplo não exige o segredo do login. */
+export function readDatabaseEnv(source: Source): z.infer<typeof databaseEnvSchema> {
+  return read(databaseEnvSchema, source);
+}
+
+function read<Schema extends z.ZodType>(schema: Schema, source: Source): z.infer<Schema> {
+  const result = schema.safeParse(source);
   if (result.success) return result.data;
 
   // Mostra só o NOME de cada variável. O valor pode ser um segredo.

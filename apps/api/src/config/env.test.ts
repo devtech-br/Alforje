@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { readEnv } from './env.ts';
+import { readDatabaseEnv, readEnv } from './env.ts';
 
 const DATABASE_URL = 'postgresql://usuario:senha@localhost:5432/banco';
 const JWT_SECRET = 'um-segredo-de-teste-com-mais-de-32-letras';
@@ -55,4 +55,9 @@ it('recusa o segredo de exemplo fora do computador do leitor', () => {
   const exemplo = { DATABASE_URL, JWT_SECRET: 'segredo-de-exemplo-so-para-o-seu-computador' };
   expect(readEnv({ ...exemplo, COOKIE_SECURE: 'false' }).JWT_SECRET).toBe(exemplo.JWT_SECRET);
   expect(() => readEnv({ ...exemplo, COOKIE_SECURE: 'true' })).toThrow(/JWT_SECRET/);
+});
+
+it('deixa os comandos do banco rodarem sem o segredo do login, que eles não usam', () => {
+  expect(readDatabaseEnv({ DATABASE_URL })).toEqual({ DATABASE_URL, LOG_LEVEL: 'info' });
+  expect(() => readDatabaseEnv({})).toThrow(/DATABASE_URL/);
 });

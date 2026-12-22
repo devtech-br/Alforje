@@ -1,7 +1,7 @@
 // Enche o banco local com pedidos antigos, para estudar consultas lentas.
 // Uso, na raiz do projeto: npm run db:fill          (50 mil pedidos)
 //                          npm run db:fill 100000   (a quantidade que você quiser)
-import { readEnv } from '../src/config/env.ts';
+import { readDatabaseEnv } from '../src/config/env.ts';
 import { createPool } from '../src/db/pool.ts';
 import { createPrisma } from '../src/db/prisma.ts';
 import { createLogger } from '../src/logging/logger.ts';
@@ -14,7 +14,7 @@ if (!Number.isInteger(count) || count < 1 || count > MAX) {
   process.exit(1);
 }
 
-const env = readEnv(process.env);
+const env = readDatabaseEnv(process.env);
 const pool = createPool(env.DATABASE_URL, createLogger(env.LOG_LEVEL));
 const prisma = createPrisma(pool);
 

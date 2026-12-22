@@ -1,12 +1,12 @@
 // Cria a cidade fictícia no banco: npm run db:seed
-import { readEnv } from '../src/config/env.ts';
+import { readDatabaseEnv } from '../src/config/env.ts';
 import { createPool } from '../src/db/pool.ts';
 import { createPrisma } from '../src/db/prisma.ts';
 import { createLogger } from '../src/logging/logger.ts';
 import { SEED_PASSWORD } from './seed/build.ts';
 import { seedDatabase } from './seed/insert.ts';
 
-const env = readEnv(process.env);
+const env = readDatabaseEnv(process.env);
 const pool = createPool(env.DATABASE_URL, createLogger(env.LOG_LEVEL));
 const prisma = createPrisma(pool);
 
