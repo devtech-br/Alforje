@@ -1,8 +1,11 @@
 import type { Logger } from 'pino';
+import { signAccessToken, type AuthenticatedUser } from '../src/access/access-token.ts';
 import { createApp } from '../src/app.ts';
 import { createPool } from '../src/db/pool.ts';
 import { createPrisma, type PrismaClient } from '../src/db/prisma.ts';
 import { createLogger } from '../src/logging/logger.ts';
+
+const JWT_SECRET = 'segredo-usado-so-nos-testes-da-api';
 
 type TestAppOptions = {
   checkDatabase?: () => Promise<boolean>;
@@ -25,7 +28,11 @@ export function createTestApp({
     checkDatabase,
     logger,
     prisma,
-    jwtSecret: 'segredo-usado-so-nos-testes-da-api',
+    jwtSecret: JWT_SECRET,
     secureCookie,
   });
 }
+
+/** O token de acesso de uma pessoa, sem passar pelo login: request(app).get(url).auth(token, { type: 'bearer' }). */
+export const tokenFor = ({ id, role }: AuthenticatedUser) =>
+  signAccessToken({ id, role }, JWT_SECRET);

@@ -1,5 +1,6 @@
 import { truncates } from 'bcryptjs';
 import { z } from 'zod';
+import { requiredText } from '../validation/text.ts';
 
 // "Ana@X.com " e "ana@x.com" são a mesma pessoa. O texto é arrumado antes de ser conferido.
 const email = z
@@ -10,13 +11,7 @@ const email = z
   .pipe(z.email('Este e-mail não é válido.'));
 
 export const registerSchema = z.object({
-  name: z
-    .string('Informe o nome.')
-    .trim()
-    .min(1, 'Informe o nome.')
-    .max(120, 'O nome pode ter até 120 caracteres.')
-    // Caracteres de controle não aparecem na tela, e o banco recusa um deles.
-    .regex(/^\P{Cc}*$/u, 'O nome tem um caractere inválido.'),
+  name: requiredText({ label: 'O nome', missing: 'Informe o nome.', max: 120 }),
   email,
   password: z
     .string('Informe a senha.')

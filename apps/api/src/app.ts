@@ -1,8 +1,10 @@
 import express from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
+import { addressRoutes } from './addresses/address.routes.ts';
 import { authRoutes } from './auth/auth.routes.ts';
 import type { PrismaClient } from './db/prisma.ts';
+import { districtRoutes } from './districts/district.routes.ts';
 import { errorHandler, notFoundHandler } from './errors/error-handler.ts';
 import { healthRoutes } from './health/health.routes.ts';
 import { requestLogger } from './logging/request-logger.ts';
@@ -38,6 +40,8 @@ export function createApp({
 
   app.use(healthRoutes(checkDatabase));
   app.use('/api/v1', authRoutes({ prisma, jwtSecret, secureCookie }));
+  app.use('/api/v1', districtRoutes(prisma));
+  app.use('/api/v1', addressRoutes({ prisma, jwtSecret }));
 
   // Sempre por último: rota que não existe e tratamento de erros.
   app.use(notFoundHandler);

@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta e login. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros e endereços. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -83,7 +83,32 @@ curl -s http://localhost:3000/api/v1/me -H 'Authorization: Bearer COLE_O_TOKEN_A
 
 Se você já tinha o projeto antes destas rotas, copie para o seu `.env` as linhas `JWT_SECRET` e `COOKIE_SECURE` do `.env.example`. Sem o `JWT_SECRET`, a API não liga.
 
-Para começar de novo, com o banco vazio: `docker compose down -v`, `docker compose up -d --wait`, `npm run db:migrate` e `npm run db:seed`. **Isso apaga tudo o que estiver no banco local.**
+### Bairros e endereços
+
+A lista de bairros é aberta. Os endereços são de quem está na conta, e só clientes têm: use o token do cliente, como acima.
+
+```bash
+curl -s http://localhost:3000/api/v1/districts
+curl -s http://localhost:3000/api/v1/me/addresses -H 'Authorization: Bearer COLE_O_TOKEN_AQUI'
+```
+
+| Rota                              | O que faz                                    |
+| --------------------------------- | -------------------------------------------- |
+| `GET /api/v1/districts`           | lista os bairros da cidade                   |
+| `GET /api/v1/me/addresses`        | lista os endereços, com o padrão em primeiro |
+| `POST /api/v1/me/addresses`       | cria um endereço (até 5 por pessoa)          |
+| `PUT /api/v1/me/addresses/:id`    | troca o endereço inteiro                     |
+| `DELETE /api/v1/me/addresses/:id` | apaga o endereço                             |
+
+Para criar ou trocar, mande `districtId`, `street` e `number`. O `complement` e o `isDefault` são opcionais.
+
+Quem tem algum endereço tem sempre um padrão. O primeiro já nasce assim, `"isDefault": true` passa o padrão para outro, e apagar o padrão entrega a vez ao próximo da lista.
+
+A posição no mapa não aparece na resposta: a API calcula a partir do bairro, da rua e do número.
+
+### Começar de novo
+
+Para voltar ao banco vazio: `docker compose down -v`, `docker compose up -d --wait`, `npm run db:migrate` e `npm run db:seed`. **Isso apaga tudo o que estiver no banco local.**
 
 ### Deu erro de "porta em uso"?
 
