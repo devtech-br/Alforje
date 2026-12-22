@@ -8,7 +8,7 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 ## Status
 
-🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio, imagens, carrinho, pedidos, pagamento simulado e entregas. As outras rotas e o site ainda estão sendo construídos.
+🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, bairros, endereços, lojas, cardápio, imagens, carrinho, pedidos, pagamento simulado, entregas e avaliações. As outras rotas e o site ainda estão sendo construídos.
 
 ## O que você precisa ter instalado
 
@@ -294,6 +294,24 @@ curl -s http://localhost:3000/api/v1/courier/available-orders \
 | `POST /api/v1/courier/deliveries/:orderId/delivered` | "entreguei": o pedido vira `ENTREGUE`                                       |
 
 Cada entregador leva um pedido por vez. Se dois aceitarem o mesmo pedido, o primeiro fica com ele, e o outro recebe `DELIVERY_ALREADY_TAKEN`. O endereço completo do cliente só aparece depois do aceite: antes, vem só o bairro.
+
+### Avaliações
+
+Depois que o pedido chega, o cliente dá uma nota de 1 a 5 para a loja e outra para a entrega. O comentário é opcional, com até 500 caracteres:
+
+```bash
+curl -s -X POST http://localhost:3000/api/v1/orders/COLE_O_ID_DO_PEDIDO/review \
+  -H 'Authorization: Bearer COLE_O_TOKEN_AQUI' \
+  -H 'Content-Type: application/json' \
+  -d '{"storeRating":5,"deliveryRating":4,"comment":"Chegou quentinho."}'
+```
+
+| Rota                               | O que faz                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| `POST /api/v1/orders/:id/review`   | avalia um pedido entregue                                                 |
+| `GET /api/v1/stores/:slug/reviews` | lista as avaliações da loja, sem exigir login; aceita `page` e `pageSize` |
+
+Cada pedido recebe uma avaliação só, e ela não muda depois. O prazo vai até o fim do sétimo dia depois da entrega, no horário de Brasília. A nota média da loja muda na mesma hora. A lista é aberta, e por isso mostra só o primeiro nome de quem avaliou.
 
 ### Começar de novo
 

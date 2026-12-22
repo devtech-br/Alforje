@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { currentUser, requireAuth, requireRole } from '../access/guards.ts';
 import type { PrismaClient } from '../db/prisma.ts';
+import { pageSchema } from '../validation/page.ts';
 import { parseBody, parseQuery } from '../validation/parse-body.ts';
-import { newOrderSchema, orderListSchema } from './order.schemas.ts';
+import { newOrderSchema } from './order.schemas.ts';
 import { cancelOrder, createOrder, getOrder, listOrders } from './order.service.ts';
 
 type OrderDependencies = { prisma: PrismaClient; jwtSecret: string };
@@ -18,7 +19,7 @@ export function orderRoutes({ prisma, jwtSecret }: OrderDependencies) {
   });
 
   router.get('/orders', async (req, res) => {
-    const input = parseQuery(orderListSchema, req);
+    const input = parseQuery(pageSchema, req);
     res.json(await listOrders(prisma, currentUser(res).id, input));
   });
 

@@ -35,8 +35,11 @@ Os erros da API saem no mesmo formato:
 | 409    | `MENU_CATEGORY_NAME_TAKEN`  | o cardápio da loja já tem uma categoria com esse nome                                      |
 | 409    | `MENU_CATEGORY_NOT_EMPTY`   | o lojista tentou apagar uma categoria que ainda tem itens                                  |
 | 409    | `MENU_ITEM_UNAVAILABLE`     | o item existe, mas o lojista marcou como indisponível                                      |
+| 409    | `ORDER_ALREADY_REVIEWED`    | o cliente já avaliou este pedido                                                           |
+| 409    | `ORDER_NOT_DELIVERED`       | o cliente tentou avaliar um pedido que ainda não chegou                                    |
 | 409    | `OUT_OF_DELIVERY_AREA`      | o endereço está fora do raio de entrega da loja                                            |
 | 409    | `PAYMENT_IN_PROGRESS`       | o pedido já tem um pagamento em andamento ou aprovado                                      |
+| 409    | `REVIEW_DEADLINE_PASSED`    | já passaram os 7 dias para avaliar o pedido                                                |
 | 409    | `STORE_CLOSED`              | a loja está fechada neste momento                                                          |
 | 413    | `PAYLOAD_TOO_LARGE`         | o corpo passa do tamanho aceito                                                            |
 | 422    | `INVALID_IMAGE`             | o arquivo enviado não é uma imagem JPG, PNG ou WebP, está estragado ou tem pixels demais   |

@@ -1,18 +1,17 @@
 import { z } from 'zod';
 import { StoreCategory } from '../generated/prisma/enums.ts';
-import { wholeNumber, wholeNumberFromUrl } from '../validation/number.ts';
+import { wholeNumber } from '../validation/number.ts';
+import { pageSchema } from '../validation/page.ts';
 import { requiredText, shortText } from '../validation/text.ts';
 import { hasOverlap } from './opening-hours.ts';
 
 const category = z.enum(StoreCategory, 'Escolha uma categoria da lista.');
 
 /** O que pode vir depois do "?" em GET /stores. Tudo é opcional. */
-export const storeListSchema = z.object({
+export const storeListSchema = pageSchema.extend({
   addressId: z.uuid('Escolha um dos seus endereços.').optional(),
   category: category.optional(),
   search: shortText({ label: 'A busca', missing: 'Escreva um texto só.', max: 80 }).default(''),
-  page: wholeNumberFromUrl({ label: 'A página', min: 1, max: 1_000_000 }).default(1),
-  pageSize: wholeNumberFromUrl({ label: 'O tamanho da página', min: 1, max: 50 }).default(20),
 });
 
 export type StoreListInput = z.infer<typeof storeListSchema>;

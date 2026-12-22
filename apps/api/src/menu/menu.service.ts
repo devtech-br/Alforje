@@ -6,8 +6,8 @@ import type { Prisma } from '../generated/prisma/client.ts';
 import type { ImageStorage } from '../images/image-storage.ts';
 import { imageUrl } from '../images/image-url.ts';
 import { replaceImage } from '../images/upload.ts';
+import { findActiveStore } from '../stores/find-active-store.ts';
 import { findMyStoreId, lockMyStore } from '../stores/my-store.service.ts';
-import { findActiveStore } from '../stores/store.service.ts';
 import { isId } from '../validation/id.ts';
 import type { MenuCategoryInput, MenuItemInput } from './menu.schemas.ts';
 

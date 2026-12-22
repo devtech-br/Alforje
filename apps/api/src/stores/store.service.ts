@@ -8,9 +8,10 @@ import {
   type Point,
 } from '../city/delivery-estimate.ts';
 import type { PrismaClient } from '../db/prisma.ts';
-import { AppError } from '../errors/app-error.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
 import { imageUrl } from '../images/image-url.ts';
+import { toPagination, toSkipAndTake } from '../validation/page.ts';
+import { findActiveStore } from './find-active-store.ts';
 import { isOpenAt } from './opening-hours.ts';
 import type { StoreListInput } from './store.schemas.ts';
 
@@ -50,7 +51,7 @@ type ListOptions = Omit<StoreListInput, 'addressId'> & {
  * O preço é ler todas as lojas que passaram no filtro. Numa cidade pequena, são poucas.
  */
 export async function listStores(prisma: PrismaClient, options: ListOptions) {
-  const { category, search, page, pageSize, destination } = options;
+  const { category, search, destination } = options;
   const rows = await prisma.store.findMany({
     where: {
       status: 'ATIVA',
@@ -80,9 +81,9 @@ export async function listStores(prisma: PrismaClient, options: ListOptions) {
         a.row.id.localeCompare(b.row.id),
     );
 
-  const start = (page - 1) * pageSize;
+  const { skip, take } = toSkipAndTake(options);
   return {
-    stores: found.slice(start, start + pageSize).map(({ row, isOpen, tenthsKm }) => ({
+    stores: found.slice(skip, skip + take).map(({ row, isOpen, tenthsKm }) => ({
       id: row.id,
       name: row.name,
       slug: row.slug,
@@ -101,12 +102,7 @@ export async function listStores(prisma: PrismaClient, options: ListOptions) {
               etaMinutes: etaMinutes(row.avgPrepMinutes, tenthsKm),
             },
     })),
-    pagination: {
-      page,
-      pageSize,
-      total: found.length,
-      totalPages: Math.ceil(found.length / pageSize),
-    },
+    pagination: toPagination(options, found.length),
   };
 }
 
@@ -135,21 +131,6 @@ async function searchStoreIds(prisma: PrismaClient, search: string): Promise<str
 
 export async function getStore(prisma: PrismaClient, slug: string) {
   return toStorePage(await findActiveStore(prisma, slug, storeFields));
-}
-
-/** Procura uma loja ativa pelo slug. O select diz quais campos trazer. */
-export async function findActiveStore<Select extends Prisma.StoreSelect>(
-  prisma: PrismaClient,
-  slug: string,
-  select: Select,
-) {
-  // O banco recusa, com erro, um texto com o caractere zero. Um slug nunca tem isso.
-  const isSlug = /^[a-z0-9-]+$/.test(slug);
-  const store = isSlug
-    ? await prisma.store.findFirst({ where: { slug, status: 'ATIVA' }, select })
-    : null;
-  if (!store) throw new AppError(404, 'NOT_FOUND', 'Loja não encontrada.');
-  return store;
 }
 
 type StoreRow = { logoPath: string | null; openingHours: Parameters<typeof isOpenAt>[0] };

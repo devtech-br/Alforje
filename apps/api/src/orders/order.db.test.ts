@@ -6,11 +6,13 @@ import { clearDatabase, holdingRow, openTestDatabase } from '../../test/database
 import {
   addToCart,
   createAddress,
+  createDeliveredOrder,
   createDistrict,
   createMenuCategory,
   createMenuItem,
   createOrder,
   createPayment,
+  createReview,
   createStore,
   createUser,
   openAllWeek,
@@ -81,6 +83,7 @@ describe('POST /orders', () => {
       history: [{ from: null, to: 'CRIADO', at: resposta.body.order.createdAt }],
       payments: [],
       delivery: null,
+      review: null,
       expectedAt: null,
     });
     expect(await prisma.cart.count()).toBe(0);
@@ -230,6 +233,17 @@ describe('ver os pedidos', () => {
     expect((await call('get', '/orders')).body.orders[0].status).toBe('CANCELADO');
     // Ler não grava: no banco, o pedido continua como estava.
     expect(await prisma.order.findFirst()).toMatchObject({ status: 'CRIADO', cancelReason: null });
+  });
+
+  it('traz a avaliação, para o site não pedir de novo', async () => {
+    const { id } = await createDeliveredOrder(prisma, { customerId: ana.id });
+    await createReview(prisma, { orderId: id, storeRating: 4, comment: 'Ótimo' });
+    expect((await call('get', `/orders/${id}`)).body.order.review).toEqual({
+      storeRating: 4,
+      deliveryRating: 5,
+      comment: 'Ótimo',
+      createdAt: expect.any(String),
+    });
   });
 
   it('mostra a previsão a partir da hora do pagamento', async () => {

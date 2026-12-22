@@ -16,6 +16,7 @@ import { menuRoutes } from './menu/menu.routes.ts';
 import { orderRoutes } from './orders/order.routes.ts';
 import { storeOrderRoutes } from './orders/store-order.routes.ts';
 import { paymentRoutes } from './payments/payment.routes.ts';
+import { reviewRoutes } from './reviews/review.routes.ts';
 import { myStoreRoutes } from './stores/my-store.routes.ts';
 import { storeRoutes } from './stores/store.routes.ts';
 
@@ -64,6 +65,7 @@ export function createApp({
   app.use('/api/v1', paymentRoutes({ prisma, jwtSecret }));
   app.use('/api/v1', storeOrderRoutes({ prisma, jwtSecret }));
   app.use('/api/v1', deliveryRoutes({ prisma, jwtSecret }));
+  app.use('/api/v1', reviewRoutes({ prisma, jwtSecret }));
 
   // Sempre por último: rota que não existe e tratamento de erros.
   app.use(notFoundHandler);

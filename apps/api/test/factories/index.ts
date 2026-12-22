@@ -128,6 +128,8 @@ export async function addToCart(
   return prisma.cartItem.create({ data: { cartId: cart.id, menuItemId, quantity: 1, ...data } });
 }
 
+type OrderData = Partial<Prisma.OrderUncheckedCreateInput>;
+
 /** Um pedido de R$ 20,00 (R$ 15,00 em itens e R$ 5,00 de entrega), sem linhas de itens. */
 export async function createOrder(
   prisma: PrismaClient,
@@ -182,4 +184,31 @@ export async function createReadyOrder(
   const order = await createOrder(prisma, { status: 'PRONTO', ...data });
   await prisma.delivery.create({ data: { orderId: order.id } });
   return order;
+}
+
+/** Um pedido entregue, com o evento que diz quando. É o que o cliente pode avaliar. */
+export async function createDeliveredOrder(
+  prisma: PrismaClient,
+  { deliveredAt = new Date(), ...data }: OrderData & { deliveredAt?: Date } = {},
+) {
+  return createOrder(prisma, {
+    status: 'ENTREGUE',
+    statusEvents: { create: { from: 'A_CAMINHO', to: 'ENTREGUE', at: deliveredAt } },
+    ...data,
+  });
+}
+
+/** Uma avaliação com nota 5 nas duas. Não muda a média da loja: quem faz isso é a API. */
+export async function createReview(
+  prisma: PrismaClient,
+  data: Partial<Prisma.ReviewUncheckedCreateInput> = {},
+) {
+  return prisma.review.create({
+    data: {
+      orderId: data.orderId ?? (await createDeliveredOrder(prisma)).id,
+      storeRating: 5,
+      deliveryRating: 5,
+      ...data,
+    },
+  });
 }

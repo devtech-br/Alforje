@@ -8,9 +8,9 @@ import type { Prisma } from '../generated/prisma/client.ts';
 import { effectiveOrder } from '../order-state/effective-order.ts';
 import { isOpenAt } from '../stores/opening-hours.ts';
 import { isId } from '../validation/id.ts';
+import { toPagination, toSkipAndTake, type PageInput } from '../validation/page.ts';
 import { lockOrder, moveOrder, orderNotFound } from './order-changes.ts';
 import { newOrderCode } from './order-code.ts';
-import type { OrderListInput } from './order.schemas.ts';
 
 const CANCELLED_BY_CUSTOMER = 'cancelado pelo cliente';
 const MINUTE_MS = 60_000;
@@ -45,6 +45,7 @@ const orderFields = {
   },
   payments: orderPayments,
   delivery: { select: { status: true, progress: true } },
+  review: { select: { storeRating: true, deliveryRating: true, comment: true, createdAt: true } },
 } satisfies Prisma.OrderSelect;
 
 type OrderRow = Prisma.OrderGetPayload<{ select: typeof orderFields }>;
@@ -149,18 +150,13 @@ function checkCart(cart: LoadedCart, address: { x: number; y: number }) {
   return { store, items, delivery };
 }
 
-export async function listOrders(
-  prisma: PrismaClient,
-  customerId: string,
-  { page, pageSize }: OrderListInput,
-) {
+export async function listOrders(prisma: PrismaClient, customerId: string, page: PageInput) {
   const [total, rows] = await prisma.$transaction([
     prisma.order.count({ where: { customerId } }),
     prisma.order.findMany({
       where: { customerId },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      skip: (page - 1) * pageSize,
-      take: pageSize,
+      ...toSkipAndTake(page),
       select: {
         id: true,
         code: true,
@@ -179,7 +175,7 @@ export async function listOrders(
       const { id, code, status, store, totalCents, createdAt } = effectiveOrder(row, now);
       return { id, code, status, store, totalCents, createdAt };
     }),
-    pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
+    pagination: toPagination(page, total),
   };
 }
 

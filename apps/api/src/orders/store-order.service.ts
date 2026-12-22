@@ -4,7 +4,7 @@ import type { Prisma } from '../generated/prisma/client.ts';
 import type { OrderStatus } from '../generated/prisma/enums.ts';
 import { effectiveOrder, effectiveStatus } from '../order-state/effective-order.ts';
 import { findMyStoreId } from '../stores/my-store.service.ts';
-import { brasiliaDay } from './brasilia-day.ts';
+import { brasiliaDay } from '../dates/brasilia-day.ts';
 import { lockOrder, moveOrder } from './order-changes.ts';
 import { invalidTransition, type OrderAction } from './order-transitions.ts';
 import { orderItems, orderPayments, toItem } from './order.service.ts';
