@@ -43,19 +43,19 @@ describe('o documento OpenAPI', () => {
   const document = createOpenApiDocument();
 
   it('tem as regras dos campos, tiradas dos schemas da API', () => {
-    expect(document.components?.schemas).toHaveProperty('Order');
-    const { post } = document.paths?.['/api/v1/orders/{id}/review'] ?? {};
-    expect(post).toMatchObject({
+    expect(document.components?.schemas).toHaveProperty('Cart');
+    const { put } = document.paths?.['/api/v1/cart/items/{menuItemId}'] ?? {};
+    expect(put).toMatchObject({
       security: [{ token: [] }],
       requestBody: {
         content: {
           'application/json': {
-            schema: { properties: { storeRating: { type: 'integer', minimum: 1, maximum: 5 } } },
+            schema: { properties: { quantity: { type: 'integer', minimum: 1, maximum: 20 } } },
           },
         },
       },
     });
-    expect(Object.keys(post?.responses ?? {})).toEqual(['201', '401', '403', '404', '409', '422']);
+    expect(Object.keys(put?.responses ?? {})).toEqual(['200', '401', '403', '404', '409', '422']);
   });
 
   it('mostra a página como número, e não como texto', () => {

@@ -73,6 +73,8 @@ describe('logo e foto', () => {
     expect(imagem.status).toBe(200);
     expect(imagem.headers['content-type']).toBe('image/webp');
     expect(imagem.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    // O site pode estar em outro endereço, e mesmo assim precisa mostrar a imagem.
+    expect(imagem.headers['cross-origin-resource-policy']).toBe('cross-origin');
     expect((await sharp(imagem.body).metadata()).format).toBe('webp');
   });
 

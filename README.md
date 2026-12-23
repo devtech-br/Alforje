@@ -376,6 +376,8 @@ Se aparecer algo como `port is already allocated` ou `address already in use`, o
 
 ## Comandos úteis
 
+> Se você baixou o ponto de partida de um livro, alguns destes comandos podem não existir ainda: criá-los faz parte dos exercícios.
+
 | Comando                 | O que faz                                                                                        |
 | ----------------------- | ------------------------------------------------------------------------------------------------ |
 | `npm run dev:api`       | liga a API e reinicia a cada mudança no código                                                   |

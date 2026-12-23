@@ -84,6 +84,15 @@ describe('POST /auth/forgot-password', () => {
     await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
   });
 
+  it('responde sem esperar o e-mail sair, porque a demora contaria que a conta existe', async () => {
+    const send = () => new Promise<void>(() => {}); // nunca termina
+    const correioLento = createTestApp({ prisma, mailer: { send } });
+    const resposta = await request(correioLento)
+      .post('/api/v1/auth/forgot-password')
+      .send({ email: ana.email });
+    expect(resposta.status).toBe(202);
+  });
+
   it('recusa um e-mail malformado', async () => {
     expect((await forgot('ana')).status).toBe(422);
   });
@@ -113,6 +122,18 @@ describe('POST /auth/reset-password', () => {
       return request(app).post('/api/v1/auth/refresh').set('Cookie', cookie);
     };
     const respostas = await holdingRow(prisma, 'users', ana.id, () => [reset(token), renew()]);
+    expect(respostas.map(({ status }) => status)).toEqual([204, 401]);
+    expect(await prisma.refreshToken.count({ where: { revokedAt: null } })).toBe(0);
+  });
+
+  it('não deixa entrar com a senha antiga no instante em que ela é trocada', async () => {
+    const token = await askForToken();
+    // O login confere a senha antiga, que ainda vale, e só então entra na fila atrás da troca.
+    const lateLogin = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      return login(ANTIGA);
+    };
+    const respostas = await holdingRow(prisma, 'users', ana.id, () => [reset(token), lateLogin()]);
     expect(respostas.map(({ status }) => status)).toEqual([204, 401]);
     expect(await prisma.refreshToken.count({ where: { revokedAt: null } })).toBe(0);
   });

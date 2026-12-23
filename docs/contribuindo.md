@@ -77,6 +77,8 @@ Cada parte da API tem um arquivo `.docs.ts` ao lado das rotas. Ele descreve o qu
 
 ## Conferência antes de cada commit
 
+> Se você baixou o ponto de partida de um livro, alguns comandos daqui até o fim da página podem não existir ainda: criá-los faz parte dos exercícios.
+
 O Git pode rodar o lint e a formatação sozinho antes de cada commit, e barrar o commit se algo falhar. Para ligar, rode uma vez na raiz do projeto:
 
 ```bash

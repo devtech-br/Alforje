@@ -12,7 +12,13 @@ import {
   registerCustomer,
   toPublicUser,
 } from './auth.service.ts';
-import { createSession, endSession, renewSession, SESSION_DURATION_MS } from './sessions.ts';
+import {
+  createSession,
+  endSession,
+  openSession,
+  renewSession,
+  SESSION_DURATION_MS,
+} from './sessions.ts';
 
 const COOKIE_NAME = 'refresh_token';
 
@@ -51,8 +57,8 @@ export function authRoutes({ prisma, jwtSecret, secureCookie }: AuthDependencies
   });
 
   router.post('/auth/login', async (req, res) => {
-    const user = await checkCredentials(prisma, parseBody(loginSchema, req));
-    const { token } = await createSession(prisma, user.id);
+    const checked = await checkCredentials(prisma, parseBody(loginSchema, req));
+    const { user, token } = await openSession(prisma, checked);
     await sendSession(res, user, token);
   });
 

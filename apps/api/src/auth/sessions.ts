@@ -8,7 +8,7 @@ import { lockUser } from '../access/lock-user.ts';
 import { AppError } from '../errors/app-error.ts';
 import type { PrismaClient } from '../db/prisma.ts';
 import type { Prisma, User } from '../generated/prisma/client.ts';
-import { assertNotBlocked } from './auth.service.ts';
+import { assertNotBlocked, invalidCredentials } from './auth.service.ts';
 
 export const SESSION_DURATION_MS = 7 * 24 * 60 * 60_000;
 // Duas abas podem renovar no mesmo instante, com o mesmo token. Uma repetição tão próxima
@@ -36,6 +36,22 @@ export async function createSession(
     },
   });
   return { id, token };
+}
+
+/**
+ * Abre a sessão de quem acabou de acertar a senha. Conferir a senha demora, e nesse meio-tempo
+ * ela pode ter sido trocada, ou a conta, bloqueada. Por isso, a pessoa é travada e lida de
+ * novo. Sem isso, quem só sabia a senha antiga poderia continuar dentro.
+ */
+export async function openSession(prisma: PrismaClient, checked: User) {
+  return prisma.$transaction(async (tx) => {
+    await lockUser(tx, checked.id);
+    const user = await tx.user.findUniqueOrThrow({ where: { id: checked.id } });
+    if (user.passwordHash !== checked.passwordHash) throw invalidCredentials();
+    assertNotBlocked(user);
+    const { token } = await createSession(tx, user.id);
+    return { user, token };
+  });
 }
 
 /** Troca o refresh token por um novo. Devolve o novo e o dono da sessão. */

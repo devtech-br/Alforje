@@ -25,16 +25,17 @@ export async function registerCustomer(
   }
 }
 
+/** Uma mensagem só para os dois casos: não conta se foi o e-mail ou a senha. */
+export const invalidCredentials = () =>
+  new AppError(401, 'INVALID_CREDENTIALS', 'E-mail ou senha incorretos.');
+
 export async function checkCredentials(
   prisma: PrismaClient,
   { email, password }: LoginInput,
 ): Promise<User> {
   const user = await prisma.user.findUnique({ where: { email } });
   const passwordIsRight = await verifyPassword(password, user?.passwordHash ?? null);
-  // Uma mensagem só para os dois casos: não conta se foi o e-mail ou a senha.
-  if (!user || !passwordIsRight) {
-    throw new AppError(401, 'INVALID_CREDENTIALS', 'E-mail ou senha incorretos.');
-  }
+  if (!user || !passwordIsRight) throw invalidCredentials();
   assertNotBlocked(user);
   return user;
 }
