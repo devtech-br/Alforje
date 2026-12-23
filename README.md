@@ -10,6 +10,8 @@ O Alforje é o laboratório usado nos livros e nos vídeos do canal **DEV & TECH
 
 🚧 **Em construção.** Neste momento o repositório tem a fundação do projeto (estrutura, padrões de código e banco local), o banco completo com os dados de exemplo e a base da API, com a rota `/health` e as rotas de conta, login, recuperação de senha, bairros, endereços, lojas, cardápio, imagens, carrinho, pedidos, pagamento simulado, entregas, avaliações e administração. O site ainda está sendo construído.
 
+O que o app precisa fazer, regra por regra, está nos [requisitos](docs/requisitos.md).
+
 ## O que você precisa ter instalado
 
 - [Git](https://git-scm.com/)
